@@ -1,0 +1,16 @@
+{
+  "name": "viarizon-suite-itn",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "electron": "^38.1.0",
+    "express": "^5.1.0"
+  }
+}
