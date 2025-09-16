@@ -1,56 +1,60 @@
-const { app, BrowserWindow, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, Menu, globalShortcut, ipcMain } = require('electron');
 const path = require('path');
 
-// Single instance lock (optional good practice)
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-}
+let mainWindow;
 
 function createWindow() {
-  const win = new BrowserWindow({
-    width: 1000,
-    height: 700,
-    show: false,
+  mainWindow = new BrowserWindow({
+    width: 800,
+    height: 600,
+    fullscreen: true,
     autoHideMenuBar: true,
+    icon: path.join(__dirname, 'assets/logo.png'),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      devTools: true
+      nodeIntegration: true,
+      contextIsolation: false
     }
   });
 
-  win.once('ready-to-show', () => win.show());
+  mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
-  // Load local HTML file
-  win.loadFile(path.join(__dirname, 'index.html'));
+  // Raccourci F11 pour basculer plein écran/fenêtre
+  globalShortcut.register('F11', () => {
+    if (mainWindow) {
+      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    }
+  });
 
-  // Open devtools in dev environments
-  if (!app.isPackaged) {
-    // win.webContents.openDevTools();
-  }
+  // Raccourci Échap pour sortir du plein écran
+  globalShortcut.register('Escape', () => {
+    if (mainWindow && mainWindow.isFullScreen()) {
+      mainWindow.setFullScreen(false);
+    }
+  });
 }
 
-// Example: simple IPC handler
-ipcMain.handle('ping', async () => {
-  return 'pong';
+// IPC pour basculer le plein écran depuis l'interface
+ipcMain.handle('toggle-fullscreen', () => {
+  if (mainWindow) {
+    mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    return mainWindow.isFullScreen();
+  }
+  return false;
 });
 
 app.whenReady().then(() => {
-  // Remove default app menu
   Menu.setApplicationMenu(null);
   createWindow();
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
-  });
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+  app.quit();
 });
+
+app.on('will-quit', () => {
+  // Nettoyer les raccourcis globaux
+  globalShortcut.unregisterAll();
+});
+
+
+
