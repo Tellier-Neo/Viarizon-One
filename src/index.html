@@ -7,6 +7,56 @@
     <link rel="stylesheet" href="main.css" />
   </head>
   <body>
+    <!-- Logo Blume Horizon -->
+    <div class="logo-container">
+      <img src="assets/logo.png" alt="Blume Horizon" class="logo" />
+      <span class="logo-text">Blume Horizon</span>
+    </div>
     
+    <!-- Bouton plein écran -->
+    <div class="fullscreen-container">
+      <button id="fullscreenBtn" class="fullscreen-btn" title="Basculer plein écran (F11)">⛶</button>
+    </div>
+    
+    <div class="main-container">
+      <div class="title-container">
+        <h1 id="title_A">Viarizon Suite ITN</h1>
+      </div>
+      
+      <div class="login_form">
+        <div class="form-header">
+          <h2>Connexion</h2>
+          <p class="form-subtitle">Accédez à votre espace sécurisé</p>
+        </div>
+        
+        <div class="form-inputs">
+          <input type="text" id="username" placeholder="Nom d'utilisateur" />
+          <input type="password" id="password" placeholder="Mot de passe" />
+          <button type="submit" id="loginButton">Se connecter</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Mentions légales -->
+    <footer class="legal-footer">
+      <p>© 2025 Blume Horizon - Logiciel propriétaire interne</p>
+      <p class="legal-text">Toute utilisation par une personne ou un organisme extérieur n'est pas autorisée</p>
+    </footer>
   </body>
-</html>
+  <script src="login.js"></script>
+  <script>
+    // Suppression de la barre de scroll
+    document.body.style.overflow = 'hidden';
+    
+    // Gestion du bouton plein écran
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener('click', async () => {
+        if (window.require) {
+          const { ipcRenderer } = window.require('electron');
+          await ipcRenderer.invoke('toggle-fullscreen');
+        }
+      });
+    }
+  </script>
+  </html>
