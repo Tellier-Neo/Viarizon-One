@@ -1,5 +1,7 @@
 const { app, BrowserWindow, Menu, globalShortcut, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
 
 let mainWindow;
 
@@ -40,6 +42,46 @@ ipcMain.handle('toggle-fullscreen', () => {
     return mainWindow.isFullScreen();
   }
   return false;
+});
+
+// IPC pour sauvegarder le PDF
+ipcMain.handle('save-pdf', async (event, { path: filePath, html }) => {
+  try {
+    // Créer une fenêtre invisible pour l'impression PDF
+    const printWindow = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        nodeIntegration: true,
+        contextIsolation: false
+      }
+    });
+
+    // Charger le contenu HTML
+    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+
+    // Générer le PDF
+    const data = await printWindow.webContents.printToPDF({
+      pageSize: 'A4',
+      printBackground: true,
+      margin: {
+        top: 1,
+        bottom: 1,
+        left: 1,
+        right: 1
+      }
+    });
+
+    // Sauvegarder le fichier
+    fs.writeFileSync(filePath, data);
+
+    // Fermer la fenêtre
+    printWindow.close();
+
+    return { success: true, path: filePath };
+  } catch (error) {
+    console.error('Erreur lors de la sauvegarde PDF:', error);
+    return { success: false, error: error.message };
+  }
 });
 
 app.whenReady().then(() => {

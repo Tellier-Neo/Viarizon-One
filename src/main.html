@@ -7,9 +7,15 @@
     <title>Main</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="main.css" />
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="dashboard.css" />
   </head>
   <body>
+    <!-- Bouton plein écran -->
+    <div class="fullscreen-container">
+      <button id="fullscreenBtn" class="fullscreen-btn" title="Basculer plein écran (F11)">⛶</button>
+    </div>
+    
     <div class="main-container">
       <div class="left_panel">
         <div class="header">
@@ -24,12 +30,26 @@
         </div>
       </div>
       <div class="right_panel">
-        <!-- Charge chaque outil sur le panneau de droite selon les besoins -->
-        <div class="default">
-          <h1>Veuillez selectionner un outil pour commencer</h1>
+        <!-- Zone de contenu dynamique - Ne rien ajouter ici -->
+        <div id="content-area">
+          <div class="default">
+            <h1>Veuillez sélectionner un outil pour commencer</h1>
+          </div>
         </div>
       </div>
     </div>
   </body>
-  <script src="main.js" async defer></script>
+  <script src="page-main.js"></script>
+  <script>
+    // Gestion du bouton plein écran
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener('click', async () => {
+        if (window.require) {
+          const { ipcRenderer } = window.require('electron');
+          await ipcRenderer.invoke('toggle-fullscreen');
+        }
+      });
+    }
+  </script>
 </html>

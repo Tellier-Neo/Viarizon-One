@@ -1,0 +1,160 @@
+/* ============================================
+   STYLES POUR LA PAGE PRINCIPALE (main.html)
+   ============================================ */
+
+/* Container principal de l'interface - Layout 20/80 */
+.main-container {
+    width: 100%;
+    height: 100vh;
+    display: block;
+    overflow: hidden;
+}
+
+/* Panel gauche - 20% de la largeur */
+.left_panel {
+    width: 20%;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.3);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
+    float: left;
+    box-sizing: border-box;
+}
+
+/* Header du panel gauche */
+.left_panel .header {
+    margin-bottom: 30px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 20px;
+}
+
+.left_panel .header h1 {
+    color: #ffffff;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.left_panel .header h2 {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 1rem;
+    font-weight: 400;
+    margin: 0;
+    opacity: 0.9;
+}
+
+/* Liste des outils */
+.tool-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Items de la liste d'outils */
+.tool-item {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+}
+
+.tool-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transition: left 0.5s ease;
+}
+
+.tool-item:hover::before {
+    left: 100%;
+}
+
+.tool-item:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+.tool-item:active {
+    transform: translateY(0);
+}
+
+/* États actifs pour les outils sélectionnés */
+.tool-item.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    transform: translateY(-2px);
+}
+
+.tool-item.active:hover {
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+}
+
+/* Panel droit - 80% de la largeur */
+.right_panel {
+    width: 80%;
+    height: 100vh;
+    background: rgba(255, 255, 255, 0.95);
+    float: right;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* Zone de contenu - Container pour le contenu dynamique */
+#content-area {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0;
+    margin: 0;
+}
+
+/* Message par défaut */
+.default {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    color: #666;
+    padding: 40px;
+    box-sizing: border-box;
+}
+
+.default h1 {
+    font-size: 2rem;
+    font-weight: 300;
+    color: #333;
+    margin: 0;
+    opacity: 0.7;
+}
+
+/* Clear float pour le layout */
+.main-container::after {
+    content: "";
+    display: table;
+    clear: both;
+}
