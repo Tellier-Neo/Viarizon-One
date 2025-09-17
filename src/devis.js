@@ -5,6 +5,7 @@
 const { ipcRenderer } = require('electron');
 const path = require('path');
 const os = require('os');
+const fs = require('fs');
 
 class DevisManager {
     constructor() {
@@ -82,11 +83,19 @@ class DevisManager {
                     <div class="form-section">
                         <h3>Destinataire</h3>
                         <div class="form-grid">
-                            <input type="text" id="dest-nom" placeholder="${this.devisData.type === 'B2B' ? 'Raison sociale' : 'Nom Prénom'}" value="${this.devisData.destinataire.nom || ''}">
-                            <input type="text" id="dest-adresse" placeholder="Adresse" value="${this.devisData.destinataire.adresse || ''}">
-                            <input type="text" id="dest-telephone" placeholder="Téléphone" value="${this.devisData.destinataire.telephone || ''}">
-                            <input type="email" id="dest-email" placeholder="Email" value="${this.devisData.destinataire.email || ''}">
-                            ${this.devisData.type === 'B2B' ? '<input type="text" id="dest-siret" placeholder="SIRET" value="' + (this.devisData.destinataire.siret || '') + '">' : ''}
+                            ${this.devisData.type === 'B2B' ? `
+                                <input type="text" id="dest-nom" placeholder="Nom de l'entreprise" value="${this.devisData.destinataire.nom || ''}">
+                                <input type="text" id="dest-statut" placeholder="Statut légal (SARL, SAS, etc.)" value="${this.devisData.destinataire.statut || ''}">
+                                <input type="text" id="dest-siret" placeholder="Numéro SIRET" value="${this.devisData.destinataire.siret || ''}">
+                                <input type="text" id="dest-adresse" placeholder="Adresse de l'entreprise" value="${this.devisData.destinataire.adresse || ''}">
+                                <input type="email" id="dest-email" placeholder="Email (facultatif)" value="${this.devisData.destinataire.email || ''}">
+                                <input type="text" id="dest-telephone" placeholder="Téléphone (facultatif)" value="${this.devisData.destinataire.telephone || ''}">
+                            ` : `
+                                <input type="text" id="dest-nom" placeholder="Nom Prénom" value="${this.devisData.destinataire.nom || ''}">
+                                <input type="text" id="dest-adresse" placeholder="Adresse" value="${this.devisData.destinataire.adresse || ''}">
+                                <input type="text" id="dest-telephone" placeholder="Téléphone" value="${this.devisData.destinataire.telephone || ''}">
+                                <input type="email" id="dest-email" placeholder="Email" value="${this.devisData.destinataire.email || ''}">
+                            `}
                         </div>
                     </div>
 
@@ -202,8 +211,12 @@ class DevisManager {
 
         if (this.devisData.type === 'B2B') {
             const siretField = document.getElementById('dest-siret');
+            const statutField = document.getElementById('dest-statut');
             if (siretField) {
                 this.devisData.destinataire.siret = siretField.value;
+            }
+            if (statutField) {
+                this.devisData.destinataire.statut = statutField.value;
             }
         }
     }
@@ -313,19 +326,40 @@ class DevisManager {
 
     // Mettre à jour seulement la section destinataire
     updateDestinataireSection() {
-        const destinataireSection = document.querySelector('.form-section h3');
-        if (destinataireSection && destinataireSection.textContent === 'Destinataire') {
-            const formSection = destinataireSection.parentElement;
-            const formGrid = formSection.querySelector('.form-grid');
+        // Trouver la section destinataire plus précisément
+        const sections = document.querySelectorAll('.form-section');
+        let destinataireSection = null;
+        
+        sections.forEach(section => {
+            const h3 = section.querySelector('h3');
+            if (h3 && h3.textContent.trim() === 'Destinataire') {
+                destinataireSection = section;
+            }
+        });
+        
+        if (destinataireSection) {
+            const formGrid = destinataireSection.querySelector('.form-grid');
             
             if (formGrid) {
-                formGrid.innerHTML = `
-                    <input type="text" id="dest-nom" placeholder="${this.devisData.type === 'B2B' ? 'Raison sociale' : 'Nom Prénom'}" value="${this.devisData.destinataire.nom || ''}">
-                    <input type="text" id="dest-adresse" placeholder="Adresse" value="${this.devisData.destinataire.adresse || ''}">
-                    <input type="text" id="dest-telephone" placeholder="Téléphone" value="${this.devisData.destinataire.telephone || ''}">
-                    <input type="email" id="dest-email" placeholder="Email" value="${this.devisData.destinataire.email || ''}">
-                    ${this.devisData.type === 'B2B' ? '<input type="text" id="dest-siret" placeholder="SIRET" value="' + (this.devisData.destinataire.siret || '') + '">' : ''}
-                `;
+                if (this.devisData.type === 'B2B') {
+                    // Champs pour B2B : entreprise
+                    formGrid.innerHTML = `
+                        <input type="text" id="dest-nom" placeholder="Nom de l'entreprise" value="${this.devisData.destinataire.nom || ''}">
+                        <input type="text" id="dest-statut" placeholder="Statut légal (SARL, SAS, etc.)" value="${this.devisData.destinataire.statut || ''}">
+                        <input type="text" id="dest-siret" placeholder="Numéro SIRET" value="${this.devisData.destinataire.siret || ''}">
+                        <input type="text" id="dest-adresse" placeholder="Adresse de l'entreprise" value="${this.devisData.destinataire.adresse || ''}">
+                        <input type="email" id="dest-email" placeholder="Email (facultatif)" value="${this.devisData.destinataire.email || ''}">
+                        <input type="text" id="dest-telephone" placeholder="Téléphone (facultatif)" value="${this.devisData.destinataire.telephone || ''}">
+                    `;
+                } else {
+                    // Champs pour B2C : particulier
+                    formGrid.innerHTML = `
+                        <input type="text" id="dest-nom" placeholder="Nom Prénom" value="${this.devisData.destinataire.nom || ''}">
+                        <input type="text" id="dest-adresse" placeholder="Adresse" value="${this.devisData.destinataire.adresse || ''}">
+                        <input type="text" id="dest-telephone" placeholder="Téléphone" value="${this.devisData.destinataire.telephone || ''}">
+                        <input type="email" id="dest-email" placeholder="Email" value="${this.devisData.destinataire.email || ''}">
+                    `;
+                }
             }
         }
     }
@@ -421,14 +455,32 @@ class DevisManager {
 
     // Générer le HTML du devis
     generateDevisHTML() {
-        // Obtenir le chemin absolu du logo
-        const logoPath = path.join(__dirname, 'assets', 'logo.png').replace(/\\/g, '/');
+        // Convertir le logo en base64 pour l'intégrer directement dans le HTML
+        const fs = require('fs');
+        let logoBase64 = '';
+        try {
+            const logoPath = path.join(process.cwd(), 'src', 'assets', 'logo.png');
+            const logoBuffer = fs.readFileSync(logoPath);
+            logoBase64 = `data:image/png;base64,${logoBuffer.toString('base64')}`;
+        } catch (error) {
+            console.error('Erreur chargement logo:', error);
+            logoBase64 = ''; // Logo vide si erreur
+        }
         
         const conditions = `
         <strong>CONDITIONS GÉNÉRALES :</strong><br><br>
         
         <strong>1. VALIDITÉ ET ENGAGEMENT</strong><br>
-        Le présent devis est valable 30 jours à compter de sa date d'émission et devient caduc dès la signature d'un devis et d'un contrat associé. Ce devis constitue une proposition commerciale et n'engage contractuellement les parties qu'après signature d'un contrat de prestation spécifique reprenant le numéro de référence du présent devis.<br><br>
+        Le présent devis est valable 30 jours à compter de sa date d'émission.<br>
+        La signature du devis par le client exprime son accord de principe sur la prestation envisagée, mais ne constitue pas à elle seule un engagement contractuel définitif.<br><br>
+        
+        L'engagement des parties n'est réputé formé qu'après :<br><br>
+        
+        1 - la signature d'un contrat de prestation reprenant l'ensemble des conditions générales et particulières, incluant le cahier des charges annexé ;<br><br>
+        
+        2- le versement de l'acompte prévu au contrat.<br><br>
+        
+        En l'absence de signature du contrat associé, le devis signé conserve la valeur d'une proposition commerciale et ne saurait à lui seul engager le prestataire.<br><br>
         
         <strong>2. PRIX ET MODALITÉS</strong><br>
         Les prix indiqués sont forfaitaires et exprimés en euros hors taxes. En qualité d'auto-entrepreneur, le prestataire bénéficie de la franchise de TVA (article 293 B du CGI). Les tarifs sont fermes et non révisables sauf modification substantielle du cahier des charges initial.<br><br>
@@ -483,7 +535,7 @@ class DevisManager {
             </head>
             <body>
                 <div class="header">
-                    <img src="file:///${logoPath}" alt="Logo" class="logo">
+                    <img src="${logoBase64}" alt="Logo" class="logo">
                     <div class="company">
                         <h2>Blume Horizon</h2>
                     </div>
@@ -508,9 +560,10 @@ class DevisManager {
                     <div class="partie">
                         <h3>Destinataire</h3>
                         <p><strong>${this.devisData.destinataire.nom}</strong></p>
+                        ${this.devisData.type === 'B2B' && this.devisData.destinataire.statut ? '<p>Statut légal: ' + this.devisData.destinataire.statut + '</p>' : ''}
                         <p>${this.devisData.destinataire.adresse}</p>
-                        <p>Tél: ${this.devisData.destinataire.telephone}</p>
-                        <p>Email: ${this.devisData.destinataire.email}</p>
+                        ${this.devisData.destinataire.telephone ? '<p>Tél: ' + this.devisData.destinataire.telephone + '</p>' : ''}
+                        ${this.devisData.destinataire.email ? '<p>Email: ' + this.devisData.destinataire.email + '</p>' : ''}
                         ${this.devisData.type === 'B2B' && this.devisData.destinataire.siret ? '<p>SIRET: ' + this.devisData.destinataire.siret + '</p>' : ''}
                     </div>
                 </div>
