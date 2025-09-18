@@ -611,6 +611,9 @@ function initDevis() {
     window.devisManager = new DevisManager();
 }
 
+// Exposer la classe globalement pour le chargement dynamique
+window.DevisManager = DevisManager;
+
 // Export pour utilisation
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = { initDevis };
