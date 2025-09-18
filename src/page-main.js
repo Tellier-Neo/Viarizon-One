@@ -35,48 +35,34 @@ function attachToolEvents() {
 
 // Charger un module spécifique
 function loadModule(moduleName) {
-    // Nettoyer complètement les instances précédentes
-    if (window.devisManager) {
-        window.devisManager = null;
-    }
-    if (window.factureManager) {
-        window.factureManager = null;
-    }
-    
     // Vider complètement le contenu
     const contentArea = document.getElementById('content-area');
     contentArea.innerHTML = '';
     
-    // Supprimer TOUS les CSS de modules existants
-    const existingModuleCSS = document.querySelectorAll('#module-css, link[href*="devis.css"], link[href*="facture.css"]');
-    existingModuleCSS.forEach(css => css.remove());
+    // Supprimer l'ancien CSS de module
+    const existingModuleCSS = document.getElementById('module-css');
+    if (existingModuleCSS) {
+        existingModuleCSS.remove();
+    }
     
-    // Attendre un peu pour que le DOM se mette à jour
-    setTimeout(() => {
-        // Charger le CSS et initialiser le module
-        switch(moduleName) {
-            case 'devis':
-                loadModuleCSS('devis');
-                setTimeout(() => {
-                    window.devisManager = new DevisManager();
-                }, 50);
-                break;
-            case 'facture':
-                loadModuleCSS('facture');
-                setTimeout(() => {
-                    window.factureManager = new FactureManager();
-                }, 50);
-                break;
-            case 'contrat':
-                loadContratModule();
-                break;
-            case 'info-client':
-                loadInfoClientModule();
-                break;
-            default:
-                showDefaultMessage();
-        }
-    }, 50);
+    // Charger le CSS et initialiser le module
+    switch(moduleName) {
+        case 'devis':
+            loadModuleCSS('devis');
+            window.devisManager = new DevisManager();
+            break;
+        case 'facture':
+            loadFactureModule();
+            break;
+        case 'contrat':
+            loadContratModule();
+            break;
+        case 'info-client':
+            loadInfoClientModule();
+            break;
+        default:
+            showDefaultMessage();
+    }
 }
 
 // Charger le CSS d'un module
@@ -86,6 +72,17 @@ function loadModuleCSS(moduleName) {
     link.href = `${moduleName}.css`;
     link.id = 'module-css';
     document.head.appendChild(link);
+}
+
+// Module facture (à implémenter)
+function loadFactureModule() {
+    const contentArea = document.getElementById('content-area');
+    contentArea.innerHTML = `
+        <div style="padding: 40px; text-align: center;">
+            <h2>Module Facture</h2>
+            <p>Ce module sera implémenté prochainement.</p>
+        </div>
+    `;
 }
 
 // Modules non implémentés

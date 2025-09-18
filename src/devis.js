@@ -26,7 +26,9 @@ class DevisManager {
 
     // Génération du numéro de devis
     generateDevisNumber() {
-        return 'DVS' + Math.floor(Math.random() * 10000000).toString().padStart(7, '0');
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const randomLetter = letters[Math.floor(Math.random() * letters.length)];
+        return 'DVS' + Math.floor(Math.random() * 10000000).toString().padStart(7, '0') + randomLetter;
     }
 
     // Date de validité (1 mois après)

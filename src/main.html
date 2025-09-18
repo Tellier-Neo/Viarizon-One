@@ -39,20 +39,21 @@
         </div>
       </div>
     </div>
+    
+    <!-- Scripts chargés après le DOM -->
+    <script src="devis.js"></script>
+    <script src="page-main.js"></script>
+    <script>
+      // Gestion du bouton plein écran
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      if (fullscreenBtn) {
+        fullscreenBtn.addEventListener('click', async () => {
+          if (window.require) {
+            const { ipcRenderer } = window.require('electron');
+            await ipcRenderer.invoke('toggle-fullscreen');
+          }
+        });
+      }
+    </script>
   </body>
-  <script src="devis.js"></script>
-  <script src="facture.js"></script>
-  <script src="page-main.js"></script>
-  <script>
-    // Gestion du bouton plein écran
-    const fullscreenBtn = document.getElementById('fullscreenBtn');
-    if (fullscreenBtn) {
-      fullscreenBtn.addEventListener('click', async () => {
-        if (window.require) {
-          const { ipcRenderer } = window.require('electron');
-          await ipcRenderer.invoke('toggle-fullscreen');
-        }
-      });
-    }
-  </script>
 </html>
