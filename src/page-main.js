@@ -52,7 +52,8 @@ function loadModule(moduleName) {
             window.devisManager = new DevisManager();
             break;
         case 'facture':
-            loadFactureModule();
+            loadModuleCSS('facture');
+            window.factureManager = new FactureManager();
             break;
         case 'contrat':
             loadContratModule();
@@ -74,16 +75,7 @@ function loadModuleCSS(moduleName) {
     document.head.appendChild(link);
 }
 
-// Module facture (à implémenter)
-function loadFactureModule() {
-    const contentArea = document.getElementById('content-area');
-    contentArea.innerHTML = `
-        <div style="padding: 40px; text-align: center;">
-            <h2>Module Facture</h2>
-            <p>Ce module sera implémenté prochainement.</p>
-        </div>
-    `;
-}
+
 
 // Modules non implémentés
 function loadContratModule() {
