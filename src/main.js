@@ -2,6 +2,9 @@ const { app, BrowserWindow, Menu, globalShortcut, ipcMain } = require('electron'
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+// Démarrage serveur interne
+let serverPort = null;
+const server = require('./server');
 
 let mainWindow;
 
@@ -84,8 +87,14 @@ ipcMain.handle('save-pdf', async (event, { path: filePath, html }) => {
   }
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
+  try {
+    const { port } = await server.start();
+    serverPort = port;
+  } catch (e) {
+    console.warn('[SERVER] Impossible de démarrer le serveur interne:', e.message);
+  }
   createWindow();
 });
 
@@ -97,6 +106,9 @@ app.on('will-quit', () => {
   // Nettoyer les raccourcis globaux
   globalShortcut.unregisterAll();
 });
+
+// IPC pour récupérer le port du serveur interne
+ipcMain.handle('get-server-port', () => serverPort);
 
 
 
