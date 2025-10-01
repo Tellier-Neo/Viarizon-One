@@ -106,34 +106,244 @@ class ClientDatabaseModule {
         </div>
       </div>
       <style>
-        .clientdb-container { padding:20px; padding-top:60px; }
-        .clientdb-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; }
-        .action-bar { display:flex; gap:10px; flex-wrap:wrap; position:relative; z-index:10; }
-        .clientdb-filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px; }
-        .clientdb-filters input, .clientdb-filters select { padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; }
-        .clientdb-filters button { background:#667eea; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; }
-        .clientdb-filters button:hover { background:#5a67d8; }
-        .clientdb-table-wrapper { overflow:auto; border:1px solid #e2e8f0; border-radius:8px; }
-        .clientdb-table { width:100%; border-collapse:collapse; font-size:14px; }
-        .clientdb-table th { background:#f1f5f9; text-align:left; padding:8px; position:sticky; top:0; }
-        .clientdb-table td { padding:8px; border-top:1px solid #e2e8f0; cursor:pointer; }
-        .clientdb-table tbody tr:hover { background:#f8fafc; }
-        .status-badge { padding:2px 8px; border-radius:12px; font-size:12px; font-weight:600; }
-        .status-client { background:#dcfce7; color:#166534; }
-        .status-prospect { background:#fee2e2; color:#991b1b; }
-        .clientdb-message { margin:10px 0; font-weight:500; }
-        .create-client-form { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:15px; margin:15px 0; }
-        .form-row { display:flex; gap:10px; margin-bottom:10px; }
-        .form-row input, .form-row select { flex:1; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; }
+        .clientdb-container { 
+          padding: 20px; 
+          padding-top: 60px; 
+          background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+          min-height: calc(100vh - 60px);
+        }
+        
+        .clientdb-header { 
+          display: flex; 
+          justify-content: space-between; 
+          align-items: center; 
+          margin-bottom: 25px;
+          background: white;
+          padding: 20px;
+          border-radius: 12px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          border: 1px solid #e2e8f0;
+        }
+        
+        .clientdb-header h2 {
+          color: #1e293b;
+          font-size: 24px;
+          font-weight: 700;
+          margin: 0;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        }
+        
+        .action-bar { 
+          display: flex; 
+          gap: 8px; 
+          flex-wrap: wrap; 
+          position: relative; 
+          z-index: 10;
+          align-items: center;
+        }
+        
+        .btn {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: #fff;
+          border: none;
+          padding: 10px 16px;
+          border-radius: 8px;
+          cursor: pointer;
+          font-weight: 600;
+          font-size: 13px;
+          transition: all 0.2s ease;
+          box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+          position: relative;
+          overflow: hidden;
+        }
+        
+        .btn:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:active {
+          transform: translateY(0);
+        }
+        
+        .btn.outline {
+          background: white;
+          color: #667eea;
+          border: 2px solid #667eea;
+          box-shadow: 0 2px 4px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn.outline:hover {
+          background: #667eea;
+          color: white;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 8px rgba(102, 126, 234, 0.25);
+        }
+        
+        #btn-test-db {
+          background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+          color: #fff !important;
+          border: none !important;
+          animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.8; }
+        }
+        
+        .clientdb-filters { 
+          display: flex; 
+          gap: 12px; 
+          flex-wrap: wrap; 
+          margin-bottom: 20px;
+          background: white;
+          padding: 16px;
+          border-radius: 10px;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+          border: 1px solid #e2e8f0;
+        }
+        
+        .clientdb-filters input, .clientdb-filters select { 
+          padding: 10px 14px; 
+          border: 2px solid #e2e8f0; 
+          border-radius: 8px;
+          font-size: 14px;
+          transition: all 0.2s ease;
+          background: #fafafa;
+        }
+        
+        .clientdb-filters input:focus, .clientdb-filters select:focus {
+          outline: none;
+          border-color: #667eea;
+          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+          background: white;
+        }
+        
+        .clientdb-filters button { 
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: #fff; 
+          border: none; 
+          padding: 10px 20px; 
+          border-radius: 8px; 
+          cursor: pointer;
+          font-weight: 600;
+          transition: all 0.2s ease;
+          box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
+        }
+        
+        .clientdb-filters button:hover { 
+          transform: translateY(-1px);
+          box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .clientdb-table-wrapper { 
+          overflow: auto; 
+          border: 1px solid #e2e8f0; 
+          border-radius: 12px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          background: white;
+        }
+        
+        .clientdb-table { 
+          width: 100%; 
+          border-collapse: collapse; 
+          font-size: 14px;
+          background: white;
+        }
+        
+        .clientdb-table th { 
+          background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+          text-align: left; 
+          padding: 12px 16px; 
+          position: sticky; 
+          top: 0;
+          font-weight: 700;
+          color: #374151;
+          border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .clientdb-table td { 
+          padding: 12px 16px; 
+          border-top: 1px solid #f3f4f6; 
+          cursor: pointer;
+          transition: background-color 0.15s ease;
+        }
+        
+        .clientdb-table tbody tr:hover { 
+          background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+          transform: scale(1.001);
+        }
+        
+        .status-badge { 
+          padding: 4px 12px; 
+          border-radius: 20px; 
+          font-size: 11px; 
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        
+        .status-client { 
+          background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+          color: #166534;
+          border: 1px solid #22c55e;
+        }
+        
+        .status-prospect { 
+          background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+          color: #991b1b;
+          border: 1px solid #ef4444;
+        }
+        
+        .clientdb-message { 
+          margin: 15px 0; 
+          font-weight: 500;
+          padding: 12px;
+          border-radius: 8px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+        }
+        
+        .create-client-form { 
+          background: white;
+          border: 1px solid #e2e8f0; 
+          border-radius: 12px; 
+          padding: 20px; 
+          margin: 20px 0;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .form-row { 
+          display: flex; 
+          gap: 12px; 
+          margin-bottom: 12px; 
+        }
+        
+        .form-row input, .form-row select { 
+          flex: 1; 
+          padding: 10px 14px; 
+          border: 2px solid #e2e8f0; 
+          border-radius: 8px;
+          transition: all 0.2s ease;
+          background: #fafafa;
+        }
+        
+        .form-row input:focus, .form-row select:focus {
+          outline: none;
+          border-color: #667eea;
+          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+          background: white;
+        }
 
         .profile-header { display:flex; gap:15px; align-items:center; }
         .tabs { display:flex; gap:10px; margin-top:20px; border-bottom:1px solid #e2e8f0; }
         .tab-btn { background:transparent; border:none; padding:10px 14px; cursor:pointer; font-weight:500; }
         .tab-btn.active { border-bottom:3px solid #667eea; color:#667eea; }
         .profile-actions { display:flex; gap:10px; margin-top:15px; }
-        .btn { background:#667eea; color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; }
-        .btn.outline { background:#fff; color:#667eea; border:1px solid #667eea; }
-        .btn:hover { opacity:0.9; }
         .section { margin-top:20px; }
         .doc-list, .proj-list { border:1px solid #e2e8f0; border-radius:8px; padding:10px; background:#f8fafc; }
         .doc-item, .proj-item { padding:8px 6px; border-bottom:1px solid #e2e8f0; font-size:13px; }
