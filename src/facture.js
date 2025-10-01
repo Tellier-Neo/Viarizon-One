@@ -406,7 +406,7 @@ class FactureManager {
     renderTotal() {
         const total = this.calculateTotal();
         
-        const totalLabel = this.factureData.type === 'ACMP' ? 'Total à payer:' : 'Total des acomptes versés:';
+        const totalLabel = this.factureData.type === 'ACMP' ? 'Total à payer:' : 'Solde restant à payer:';
         
         return `
             <div class="total-container">
@@ -444,8 +444,8 @@ class FactureManager {
             // ACOMPTE: 30% du variable + 100% du fixe
             finalTotal = (totalVariable * 0.30) + totalFixe;
         } else {
-            // FINAL: Total de tous les acomptes versés (30% variable + 100% fixe)
-            finalTotal = (totalVariable * 0.30) + totalFixe;
+            // FINAL: 70% du variable + 0% du fixe (frais déjà payés avec l'acompte)
+            finalTotal = (totalVariable * 0.70) + 0;
         }
         
         // DEBUG: Console pour vérification
@@ -563,8 +563,10 @@ class FactureManager {
 
     // Générer le HTML de la facture pour PDF
     generateFactureHTML() {
-        const total = this.calculateTotal();
-        let finalTotal = this.factureData.type === 'ACMP' ? total * 0.3 : total;
+        const finalTotal = this.calculateTotal(); // Le calcul est déjà correct dans calculateTotal()
+        
+        // MARQUEUR: Calcul du total brut pour affichage (somme de tous les prix de base)
+        const totalBrut = this.factureData.prestations.reduce((sum, p) => sum + p.prix, 0);
 
         // Logo simple (même que devis)
         const logoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -695,9 +697,14 @@ class FactureManager {
             </table>
 
             <div class="total-section">
-                <div class="total-line">Total HT: ${total.toFixed(2)}€</div>
-                ${this.factureData.type === 'ACMP' ? `<div class="total-line">Acompte (30%): ${finalTotal.toFixed(2)}€</div>` : ''}
-                <div class="total-final">TOTAL À PAYER: ${finalTotal.toFixed(2)}€</div>
+                ${this.factureData.type === 'ACMP' ? `
+                <div class="total-line">Total HT des prestations: ${totalBrut.toFixed(2)}€</div>
+                <div class="total-final">TOTAL À PAYER (ACOMPTE): ${finalTotal.toFixed(2)}€</div>
+                ` : `
+                <div class="total-line">Total HT des prestations: ${totalBrut.toFixed(2)}€</div>
+                <div class="total-line">Acompte déjà versé: ${(totalBrut - finalTotal).toFixed(2)}€</div>
+                <div class="total-final">SOLDE RESTANT À PAYER: ${finalTotal.toFixed(2)}€</div>
+                `}
             </div>
 
             ${this.factureData.banque.rib ? `

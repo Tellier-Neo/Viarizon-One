@@ -59,7 +59,16 @@ function loadModule(moduleName) {
             loadContratModule();
             break;
         case 'info-client':
-            loadInfoClientModule();
+            loadModuleCSS('devis'); // réutiliser style de base
+            if (window.initClientDatabaseModule) {
+                window.initClientDatabaseModule();
+            } else {
+                // Chargement dynamique si script pas encore présent
+                const script = document.createElement('script');
+                script.src = 'clientdatabase.js';
+                script.onload = () => window.initClientDatabaseModule && window.initClientDatabaseModule();
+                document.body.appendChild(script);
+            }
             break;
         default:
             showDefaultMessage();
