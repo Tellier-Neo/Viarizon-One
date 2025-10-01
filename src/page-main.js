@@ -63,11 +63,11 @@ function loadModule(moduleName) {
             if (window.initClientDatabaseModule) {
                 window.initClientDatabaseModule();
             } else {
-                // Chargement dynamique si script pas encore présent
-                const script = document.createElement('script');
-                script.src = 'clientdatabase.js';
-                script.onload = () => window.initClientDatabaseModule && window.initClientDatabaseModule();
-                document.body.appendChild(script);
+                // Le script clientdatabase.js est déjà chargé dans le HTML
+                // Mais on peut initialiser directement
+                if (window.ClientDatabaseModule) {
+                    window.clientDatabaseModule = new window.ClientDatabaseModule();
+                }
             }
             break;
         default:
