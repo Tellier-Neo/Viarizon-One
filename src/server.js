@@ -380,6 +380,52 @@ app.post('/api/clients', async (req, res) => {
 });
 
 // ==============================
+// PUT /api/clients/:ucId (modification)
+// ==============================
+app.put('/api/clients/:ucId', async (req, res) => {
+  console.log(`[SERVER] PUT /api/clients/${req.params.ucId} - Modification client:`, req.body);
+  
+  if (!dbPool) return res.status(503).json({ error: 'DB indisponible' });
+  
+  const { ucId } = req.params;
+  const { nom, prenom, telephone, mail, siret, adresse } = req.body || {};
+  
+  if (!nom) return res.status(400).json({ error: 'Le nom est requis' });
+  
+  try {
+    // Déterminer le type de client (B2B ou B2C) en vérifiant d'abord B2B
+    const [b2bRows] = await dbPool.execute('SELECT UC_id FROM info_client_b2b WHERE UC_id = ?', [ucId]);
+    const [b2cRows] = await dbPool.execute('SELECT UC_id FROM info_client_b2c WHERE UC_id = ?', [ucId]);
+    
+    if (b2bRows.length > 0) {
+      // Client B2B
+      if (!siret) return res.status(400).json({ error: 'SIRET requis pour un client B2B' });
+      await dbPool.execute(
+        'UPDATE info_client_b2b SET nom = ?, telephone = ?, mail = ?, siret = ?, adresse = ? WHERE UC_id = ?',
+        [nom, telephone || '', mail || '', siret, adresse || '', ucId]
+      );
+      console.log(`[SERVER] Client B2B ${ucId} modifié avec succès`);
+    } else if (b2cRows.length > 0) {
+      // Client B2C
+      if (!prenom) return res.status(400).json({ error: 'Prénom requis pour un client B2C' });
+      await dbPool.execute(
+        'UPDATE info_client_b2c SET nom = ?, prenom = ?, telephone = ?, mail = ?, adresse = ? WHERE UC_id = ?',
+        [nom, prenom, telephone || '', mail || '', adresse || '', ucId]
+      );
+      console.log(`[SERVER] Client B2C ${ucId} modifié avec succès`);
+    } else {
+      return res.status(404).json({ error: 'Client non trouvé' });
+    }
+    
+    res.json({ success: true, message: 'Client modifié avec succès' });
+    
+  } catch (e) {
+    console.error('[SERVER] Erreur modification client:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ==============================
 // GET /api/clients/:ucId/files
 // ==============================
 app.get('/api/clients/:ucId/files', async (req, res) => {

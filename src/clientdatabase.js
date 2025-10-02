@@ -8,9 +8,74 @@ class ClientDatabaseModule {
       serverPort: null, view: 'list', // list | profile | projects
       activeClient: null, activeTab: 'infos',
       profile: { client: null, documents: [], projects: [], files: [] },
-      projectsList: []
+      projectsList: [],
+      editMode: false // Mode édition du profil
     };
+    this.audioContext = null;
+    this.initAudio();
     this.init();
+  }
+
+  // =============== SYSTÈME AUDIO =================
+  initAudio() {
+    try {
+      this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      console.log('[AUDIO] Web Audio API non disponible:', e.message);
+    }
+  }
+
+  playClickSound(type = 'default') {
+    if (!this.audioContext) return;
+    
+    try {
+      const oscillator = this.audioContext.createOscillator();
+      const gainNode = this.audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(this.audioContext.destination);
+      
+      // Configuration selon le type de bouton
+      switch (type) {
+        case 'success':
+          oscillator.frequency.setValueAtTime(800, this.audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(1200, this.audioContext.currentTime + 0.1);
+          break;
+        case 'warning':
+          oscillator.frequency.setValueAtTime(600, this.audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(400, this.audioContext.currentTime + 0.15);
+          break;
+        case 'danger':
+          oscillator.frequency.setValueAtTime(300, this.audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(200, this.audioContext.currentTime + 0.2);
+          break;
+        case 'navigation':
+          oscillator.frequency.setValueAtTime(500, this.audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(700, this.audioContext.currentTime + 0.08);
+          break;
+        default:
+          oscillator.frequency.setValueAtTime(600, this.audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(800, this.audioContext.currentTime + 0.1);
+      }
+      
+      oscillator.type = 'sine';
+      
+      gainNode.gain.setValueAtTime(0.1, this.audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.2);
+      
+      oscillator.start(this.audioContext.currentTime);
+      oscillator.stop(this.audioContext.currentTime + 0.2);
+      
+    } catch (e) {
+      console.log('[AUDIO] Erreur lecture son:', e.message);
+    }
+  }
+
+  addSoundToButton(button, soundType = 'default') {
+    if (!button) return;
+    button.addEventListener('click', (e) => {
+      this.playClickSound(soundType);
+    });
   }
 
   async init() {
@@ -241,11 +306,33 @@ class ClientDatabaseModule {
         }
         
         .clientdb-table-wrapper { 
-          overflow: auto; 
+          overflow-x: auto; 
+          overflow-y: auto;
           border: 1px solid #e2e8f0; 
           border-radius: 12px;
           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
           background: white;
+          scrollbar-width: thin;
+          scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+        
+        .clientdb-table-wrapper::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+        
+        .clientdb-table-wrapper::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 4px;
+        }
+        
+        .clientdb-table-wrapper::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+        
+        .clientdb-table-wrapper::-webkit-scrollbar-thumb:hover {
+          background: #9ca3af;
         }
         
         .clientdb-table { 
@@ -275,7 +362,6 @@ class ClientDatabaseModule {
         
         .clientdb-table tbody tr:hover { 
           background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-          transform: scale(1.001);
         }
         
         .status-badge { 
@@ -368,6 +454,73 @@ class ClientDatabaseModule {
         .projects-table tbody tr:nth-child(even) { background:#fafbfc; }
         .projects-table tbody tr:nth-child(even):hover { background:#f1f5f9; }
         .projects-empty { text-align:center; padding:40px; color:#6b7280; font-style:italic; }
+        
+        /* Mode édition en ligne */
+        .info-grid.edit-mode {
+          background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+          border: 2px solid #f59e0b;
+          border-radius: 12px;
+          padding: 20px;
+          position: relative;
+        }
+        
+        .info-grid.edit-mode::before {
+          content: '✏️ Mode Édition';
+          position: absolute;
+          top: -12px;
+          left: 20px;
+          background: #f59e0b;
+          color: white;
+          padding: 4px 12px;
+          border-radius: 6px;
+          font-size: 12px;
+          font-weight: 600;
+        }
+        
+        .edit-field {
+          width: 100%;
+          padding: 8px 12px;
+          border: 2px solid #e5e7eb;
+          border-radius: 6px;
+          font-size: 14px;
+          transition: all 0.2s ease;
+          background: white;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .edit-field:focus {
+          outline: none;
+          border-color: #3b82f6;
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+          background: #fefefe;
+        }
+        
+        .edit-field:required {
+          border-left: 4px solid #ef4444;
+        }
+        
+        .edit-field:required:valid {
+          border-left: 4px solid #10b981;
+        }
+        
+        .edit-textarea {
+          resize: vertical;
+          min-height: 60px;
+          font-family: inherit;
+        }
+        
+        .info-grid.edit-mode .info-item label {
+          font-weight: 600;
+          color: #374151;
+          margin-bottom: 6px;
+          display: block;
+        }
+        
+        .actions-bar {
+          transition: background-color 0.3s ease;
+          border-radius: 8px;
+          padding: 10px;
+        }
       </style>
     `;
     this.bindListEvents();
@@ -409,7 +562,7 @@ class ClientDatabaseModule {
     sort.addEventListener('change', ()=> { this.state.filters.sort = sort.value; this.applyFilters(); });
     refresh.addEventListener('click', ()=> this.loadClients());
     
-    // Actions rapides
+    // Actions rapides avec sons
     const newClient = document.getElementById('btn-new-client');
     const uploadPdf = document.getElementById('btn-upload-pdf');
     const viewProjects = document.getElementById('btn-view-projects');
@@ -420,15 +573,42 @@ class ClientDatabaseModule {
     const onlyProspects = document.getElementById('btn-only-prospects');
     const testDb = document.getElementById('btn-test-db');
     
-    if (newClient) newClient.addEventListener('click', ()=> this.showCreateClientForm());
-    if (uploadPdf) uploadPdf.addEventListener('click', ()=> this.showGlobalPdfUploadForm());
-    if (viewProjects) viewProjects.addEventListener('click', ()=> this.showProjectsView());
-    if (viewDocuments) viewDocuments.addEventListener('click', ()=> this.showFilesView());
-    if (allClients) allClients.addEventListener('click', ()=> { this.state.filters={q:'',type:'ALL',isClient:'ALL',sort:'alpha'}; this.loadClients(); });
-    if (viewB2B) viewB2B.addEventListener('click', ()=> { this.state.filters={q:'',type:'B2B',isClient:'ALL',sort:'alpha'}; this.loadClients(); });
-    if (viewB2C) viewB2C.addEventListener('click', ()=> { this.state.filters={q:'',type:'B2C',isClient:'ALL',sort:'alpha'}; this.loadClients(); });
-    if (onlyProspects) onlyProspects.addEventListener('click', ()=> { this.state.filters={q:'',type:'ALL',isClient:'0',sort:'alpha'}; this.loadClients(); });
-    if (testDb) testDb.addEventListener('click', ()=> this.testDatabaseConnection());
+    if (newClient) {
+      this.addSoundToButton(newClient, 'success');
+      newClient.addEventListener('click', ()=> this.showCreateClientForm());
+    }
+    if (uploadPdf) {
+      this.addSoundToButton(uploadPdf, 'success');
+      uploadPdf.addEventListener('click', ()=> this.showGlobalPdfUploadForm());
+    }
+    if (viewProjects) {
+      this.addSoundToButton(viewProjects, 'navigation');
+      viewProjects.addEventListener('click', ()=> this.showProjectsView());
+    }
+    if (viewDocuments) {
+      this.addSoundToButton(viewDocuments, 'navigation');
+      viewDocuments.addEventListener('click', ()=> this.showFilesView());
+    }
+    if (allClients) {
+      this.addSoundToButton(allClients, 'navigation');
+      allClients.addEventListener('click', ()=> { this.state.filters={q:'',type:'ALL',isClient:'ALL',sort:'alpha'}; this.loadClients(); });
+    }
+    if (viewB2B) {
+      this.addSoundToButton(viewB2B, 'navigation');
+      viewB2B.addEventListener('click', ()=> { this.state.filters={q:'',type:'B2B',isClient:'ALL',sort:'alpha'}; this.loadClients(); });
+    }
+    if (viewB2C) {
+      this.addSoundToButton(viewB2C, 'navigation');
+      viewB2C.addEventListener('click', ()=> { this.state.filters={q:'',type:'B2C',isClient:'ALL',sort:'alpha'}; this.loadClients(); });
+    }
+    if (onlyProspects) {
+      this.addSoundToButton(onlyProspects, 'navigation');
+      onlyProspects.addEventListener('click', ()=> { this.state.filters={q:'',type:'ALL',isClient:'0',sort:'alpha'}; this.loadClients(); });
+    }
+    if (testDb) {
+      this.addSoundToButton(testDb, 'warning');
+      testDb.addEventListener('click', ()=> this.testDatabaseConnection());
+    }
     
     const tbody = document.getElementById('clientdb-tbody');
     if (tbody) tbody.addEventListener('click', (e)=> {
@@ -481,8 +661,14 @@ class ClientDatabaseModule {
       const rand = Array.from(crypto.getRandomValues(new Uint8Array(6)), b=> b.toString(16).padStart(2,'0')).join('').toUpperCase();
       document.getElementById('client-ucid').value = 'CLT-' + rand;
     });
-    document.getElementById('cancel-create').addEventListener('click', ()=> form.remove());
-    document.getElementById('create-client-btn').addEventListener('click', ()=> this.createClient());
+    const cancelBtn = document.getElementById('cancel-create');
+    const createBtn = document.getElementById('create-client-btn');
+    
+    this.addSoundToButton(cancelBtn, 'navigation');
+    this.addSoundToButton(createBtn, 'success');
+    
+    cancelBtn.addEventListener('click', ()=> form.remove());
+    createBtn.addEventListener('click', ()=> this.createClient());
   }
 
   async createClient() {
@@ -549,9 +735,17 @@ class ClientDatabaseModule {
     `;
     container.insertBefore(form, container.children[1]);
     
-    document.getElementById('cancel-global-pdf').addEventListener('click', ()=> form.remove());
-    document.getElementById('upload-global-pdf').addEventListener('click', ()=> this.uploadGlobalPDF());
-    document.getElementById('list-ucids').addEventListener('click', ()=> this.showClientsDropdown());
+    const cancelPdfBtn = document.getElementById('cancel-global-pdf');
+    const uploadBtn = document.getElementById('upload-global-pdf');
+    const listBtn = document.getElementById('list-ucids');
+    
+    this.addSoundToButton(cancelPdfBtn, 'navigation');
+    this.addSoundToButton(uploadBtn, 'success');
+    this.addSoundToButton(listBtn, 'default');
+    
+    cancelPdfBtn.addEventListener('click', ()=> form.remove());
+    uploadBtn.addEventListener('click', ()=> this.uploadGlobalPDF());
+    listBtn.addEventListener('click', ()=> this.showClientsDropdown());
   }
 
   async showClientsDropdown() {
@@ -1152,48 +1346,71 @@ class ClientDatabaseModule {
         <div class="section">
           <h3>Informations du ${client.type === 'B2B' ? 'client entreprise' : 'client particulier'}</h3>
           
-          <div class="info-grid">
+          <div class="info-grid ${this.state.editMode ? 'edit-mode' : ''}">
             <div class="info-item">
               <label>Nom${client.type === 'B2B' ? ' de l\'entreprise' : ''}</label>
-              <value>${client.nom}</value>
+              ${this.state.editMode ? 
+                `<input type="text" id="edit-nom" value="${client.nom || ''}" class="edit-field" required />` :
+                `<value>${client.nom}</value>`
+              }
             </div>
             
-            ${client.prenom ? `
+            ${client.type === 'B2C' || this.state.editMode ? `
             <div class="info-item">
               <label>Prénom</label>
-              <value>${client.prenom}</value>
+              ${this.state.editMode ? 
+                `<input type="text" id="edit-prenom" value="${client.prenom || ''}" class="edit-field" ${client.type === 'B2C' ? 'required' : ''} />` :
+                `<value>${client.prenom || 'Non renseigné'}</value>`
+              }
             </div>
             ` : ''}
             
-            ${client.siret ? `
+            ${client.type === 'B2B' || this.state.editMode ? `
             <div class="info-item">
               <label>SIRET</label>
-              <value>${client.siret}</value>
+              ${this.state.editMode ? 
+                `<input type="text" id="edit-siret" value="${client.siret || ''}" class="edit-field" ${client.type === 'B2B' ? 'required' : ''} />` :
+                `<value>${client.siret || 'Non renseigné'}</value>`
+              }
             </div>
             ` : ''}
             
             <div class="info-item">
               <label>Téléphone</label>
-              <value>${client.telephone || 'Non renseigné'}</value>
+              ${this.state.editMode ? 
+                `<input type="tel" id="edit-tel" value="${client.telephone || ''}" class="edit-field" />` :
+                `<value>${client.telephone || 'Non renseigné'}</value>`
+              }
             </div>
             
             <div class="info-item">
               <label>Email</label>
-              <value>${client.mail || 'Non renseigné'}</value>
+              ${this.state.editMode ? 
+                `<input type="email" id="edit-mail" value="${client.mail || ''}" class="edit-field" />` :
+                `<value>${client.mail || 'Non renseigné'}</value>`
+              }
             </div>
             
             <div class="info-item" style="grid-column: 1 / -1;">
               <label>Adresse</label>
-              <value>${client.adresse || 'Non renseignée'}</value>
+              ${this.state.editMode ? 
+                `<textarea id="edit-adresse" class="edit-field edit-textarea" rows="2" placeholder="Adresse complète">${client.adresse || ''}</textarea>` :
+                `<value>${client.adresse || 'Non renseignée'}</value>`
+              }
             </div>
           </div>
 
           <div class="actions-bar">
-            <button class="btn outline" id="toggle-status">
-              ${client.isClient ? '⏳ Passer en Prospect' : '✅ Marquer comme Client'}
-            </button>
-            <button class="btn" id="refresh-profile">🔄 Actualiser les données</button>
-            <button class="btn outline" id="edit-client">✏️ Modifier les informations</button>
+            ${!this.state.editMode ? `
+              <button class="btn outline" id="toggle-status">
+                ${client.isClient ? '⏳ Passer en Prospect' : '✅ Marquer comme Client'}
+              </button>
+              <button class="btn" id="refresh-profile">🔄 Actualiser les données</button>
+              <button class="btn outline" id="edit-client">✏️ Modifier les informations</button>
+            ` : `
+              <button class="btn" id="save-changes">💾 Appliquer les modifications</button>
+              <button class="btn outline" id="cancel-edit">❌ Annuler les modifications</button>
+            `}
           </div>
         </div>`;
     } else if (this.state.activeTab === 'documents') {
@@ -1366,10 +1583,38 @@ class ClientDatabaseModule {
     });
     const { client } = this.state.profile;
     if (this.state.activeTab === 'infos') {
-      const toggle = document.getElementById('toggle-status');
-      const refresh = document.getElementById('refresh-profile');
-      if (toggle) toggle.addEventListener('click', ()=> this.toggleStatus(client));
-      if (refresh) refresh.addEventListener('click', ()=> this.reloadProfile());
+      if (!this.state.editMode) {
+        // Mode lecture
+        const toggle = document.getElementById('toggle-status');
+        const refresh = document.getElementById('refresh-profile');
+        const editClient = document.getElementById('edit-client');
+        
+        if (toggle) {
+          this.addSoundToButton(toggle, 'default');
+          toggle.addEventListener('click', ()=> this.toggleStatus(client));
+        }
+        if (refresh) {
+          this.addSoundToButton(refresh, 'navigation');
+          refresh.addEventListener('click', ()=> this.reloadProfile());
+        }
+        if (editClient) {
+          this.addSoundToButton(editClient, 'default');
+          editClient.addEventListener('click', ()=> this.toggleEditMode(true));
+        }
+      } else {
+        // Mode édition
+        const saveBtn = document.getElementById('save-changes');
+        const cancelBtn = document.getElementById('cancel-edit');
+        
+        if (saveBtn) {
+          this.addSoundToButton(saveBtn, 'success');
+          saveBtn.addEventListener('click', ()=> this.saveInlineChanges(client));
+        }
+        if (cancelBtn) {
+          this.addSoundToButton(cancelBtn, 'navigation');
+          cancelBtn.addEventListener('click', ()=> this.toggleEditMode(false));
+        }
+      }
     }
     if (this.state.activeTab === 'documents') {
       const addDoc = document.getElementById('add-doc');
@@ -1402,6 +1647,149 @@ class ClientDatabaseModule {
       refEl.value='';
       await this.reloadProfile('documents');
     } catch (e) { alert(e.message); }
+  }
+
+  // =============== MODIFICATION CLIENT EN LIGNE =================
+  toggleEditMode(enable) {
+    this.state.editMode = enable;
+    this.renderProfile();
+  }
+
+  async saveInlineChanges(client) {
+    const nom = document.getElementById('edit-nom')?.value.trim();
+    const prenom = document.getElementById('edit-prenom')?.value.trim() || '';
+    const mail = document.getElementById('edit-mail')?.value.trim() || '';
+    const telephone = document.getElementById('edit-tel')?.value.trim() || '';
+    const siret = document.getElementById('edit-siret')?.value.trim() || '';
+    const adresse = document.getElementById('edit-adresse')?.value.trim() || '';
+    
+    if (!nom) {
+      alert('Le nom est requis');
+      document.getElementById('edit-nom')?.focus();
+      return;
+    }
+    
+    if (client.type === 'B2C' && !prenom) {
+      alert('Le prénom est requis pour un client B2C');
+      document.getElementById('edit-prenom')?.focus();
+      return;
+    }
+    
+    if (client.type === 'B2B' && !siret) {
+      alert('Le SIRET est requis pour un client B2B');
+      document.getElementById('edit-siret')?.focus();
+      return;
+    }
+    
+    try {
+      console.log('[CLIENT] Sauvegarde modifications en ligne:', {
+        nom, prenom, mail, telephone, siret, adresse
+      });
+      
+      const res = await fetch(this.apiBase()+`/api/clients/${client.UC_id}`, {
+        method: 'PUT',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ nom, prenom, mail, telephone, siret, adresse })
+      });
+      
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Erreur lors de la sauvegarde');
+      }
+      
+      this.state.editMode = false;
+      await this.reloadProfile();
+      this.playClickSound('success');
+      
+      // Animation de succès
+      const actionsBar = document.querySelector('.actions-bar');
+      if (actionsBar) {
+        actionsBar.style.backgroundColor = '#dcfce7';
+        actionsBar.style.transition = 'background-color 0.3s ease';
+        setTimeout(() => {
+          actionsBar.style.backgroundColor = '';
+        }, 1000);
+      }
+      
+    } catch (e) {
+      console.error('[CLIENT] Erreur sauvegarde en ligne:', e);
+      alert('Erreur: ' + e.message);
+    }
+  }
+
+  // =============== MODIFICATION CLIENT (ANCIEN) =================
+  showEditClientForm(client) {
+    const existing = document.getElementById('edit-client-form');
+    if (existing) { existing.remove(); return; }
+    
+    const profileContent = document.querySelector('.profile-content');
+    const form = document.createElement('div');
+    form.id = 'edit-client-form';
+    form.className = 'create-client-form';
+    form.innerHTML = `
+      <h3>✏️ Modifier les informations client</h3>
+      <div class="form-row">
+        <input id="edit-nom" value="${client.nom || ''}" placeholder="Nom *" required />
+        <input id="edit-prenom" value="${client.prenom || ''}" placeholder="Prénom" />
+      </div>
+      <div class="form-row">
+        <input id="edit-mail" value="${client.mail || ''}" placeholder="Email" type="email" />
+        <input id="edit-tel" value="${client.telephone || ''}" placeholder="Téléphone" />
+      </div>
+      <div class="form-row">
+        <input id="edit-siret" value="${client.siret || ''}" placeholder="SIRET (B2B)" />
+        <input id="edit-adresse" value="${client.adresse || ''}" placeholder="Adresse" style="flex:2;" />
+      </div>
+      <div class="form-row">
+        <button class="btn" id="save-client-btn">💾 Sauvegarder</button>
+        <button class="btn outline" id="cancel-edit">❌ Annuler</button>
+      </div>
+    `;
+    
+    profileContent.insertBefore(form, profileContent.firstChild);
+    
+    const saveBtn = document.getElementById('save-client-btn');
+    const cancelBtn = document.getElementById('cancel-edit');
+    
+    this.addSoundToButton(saveBtn, 'success');
+    this.addSoundToButton(cancelBtn, 'navigation');
+    
+    saveBtn.addEventListener('click', ()=> this.saveClientChanges(client));
+    cancelBtn.addEventListener('click', ()=> form.remove());
+  }
+
+  async saveClientChanges(client) {
+    const nom = document.getElementById('edit-nom').value.trim();
+    const prenom = document.getElementById('edit-prenom').value.trim();
+    const mail = document.getElementById('edit-mail').value.trim();
+    const telephone = document.getElementById('edit-tel').value.trim();
+    const siret = document.getElementById('edit-siret').value.trim();
+    const adresse = document.getElementById('edit-adresse').value.trim();
+    
+    if (!nom) { alert('Le nom est requis'); return; }
+    if (client.type === 'B2C' && !prenom) { alert('Le prénom est requis pour un client B2C'); return; }
+    if (client.type === 'B2B' && !siret) { alert('Le SIRET est requis pour un client B2B'); return; }
+    
+    try {
+      const res = await fetch(this.apiBase()+`/api/clients/${client.UC_id}`, {
+        method: 'PUT',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ nom, prenom, mail, telephone, siret, adresse })
+      });
+      
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Erreur lors de la sauvegarde');
+      }
+      
+      document.getElementById('edit-client-form').remove();
+      await this.reloadProfile();
+      this.playClickSound('success');
+      
+    } catch (e) {
+      console.error('[CLIENT] Erreur sauvegarde:', e);
+      alert('Erreur: ' + e.message);
+    }
   }
 
   async addProject() {
