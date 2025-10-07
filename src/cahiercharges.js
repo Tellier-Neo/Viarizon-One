@@ -1,100 +1,150 @@
 class CahierChargesManager {
-  // Génère le HTML du CDC pour export PDF et preview, sur le modèle du devis/facture
-  generateCDC_HTML() {
-    // Logo
-    let logoBase64 = '';
-    try {
-      if (window.require) {
-        const fs = require('fs');
-        const path = require('path');
-        const logoPath = path.join(process.cwd(), 'src', 'assets', 'logo.png');
-        const logoBuffer = fs.readFileSync(logoPath);
-        logoBase64 = `data:image/png;base64,${logoBuffer.toString('base64')}`;
-      }
-    } catch (e) {
-      logoBase64 = '';
-    }
+  // Utility escapes
+  escapeHTML(str){
+    if(!str) return '';
+    return str.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
 
-    // Sections administratives
-    const adminSections = this.sectionsStatiques.map(s => `
-      <div class="cdc-section">
-        <h3>${s.titre}</h3>
-        <div>${s.contenu ? s.contenu.replace(/\n/g,'<br>') : '<em>Contenu à renseigner</em>'}</div>
-      </div>
-    `).join('');
+  getLogoBase64(){
+    if(this._logo) return this._logo;
+    let b='';
+    try{ if(window.require){ const fs=require('fs'); const path=require('path'); const p=path.join(process.cwd(),'src','assets','logo.png'); if(fs.existsSync(p)){ b='data:image/png;base64,'+fs.readFileSync(p).toString('base64'); } } }catch(e){ console.warn('[CDC] Logo manquant'); }
+    this._logo=b; return b;
+  }
 
-    // Sections techniques
-    const techSections = this.sectionsDynamiques.map(s => `
-      <div class="cdc-section">
-        <h3>${s.titre}</h3>
-        <div>${s.description ? s.description.replace(/\n/g,'<br>') : '<em>Description à renseigner</em>'}</div>
-        <table class="cdc-table">
-          <thead>
-            <tr><th>Demande</th><th>Critère d'acceptation</th><th>Accepté</th></tr>
-          </thead>
-          <tbody>
-            ${s.requirements.map(r => `
-              <tr>
-                <td>${r.demande}</td>
-                <td>${r.critere}</td>
-                <td>${r.accepte}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `).join('');
-
-    // Mentions légales
-    const legal = `
-      <div class="cdc-legal">
-        <h4>Mentions légales</h4>
-        <p>Ce cahier des charges est confidentiel et destiné à l'usage exclusif du client.</p>
-        <p>Blume Horizon - Tous droits réservés.</p>
-      </div>
-    `;
-
-    // Structure principale
+  renderValidationBlock(section){
     return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-        <title>Cahier des Charges ${this.projectData.numero}</title>
-        <style>
-          body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
-          .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #007cba; padding-bottom: 20px; }
-          .logo { max-width: 120px; max-height: 70px; }
-          .title { color: #007cba; font-size: 28px; font-weight: bold; }
-          .cdc-details { margin-bottom: 30px; }
-          .cdc-details div { margin-bottom: 5px; }
-          .cdc-section { margin-bottom: 30px; }
-          .cdc-section h3 { color: #007cba; font-size: 20px; margin-bottom: 10px; }
-          .cdc-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-          .cdc-table th, .cdc-table td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-          .cdc-table th { background-color: #f5f5f5; }
-          .cdc-legal { font-size: 12px; color: #666; margin-top: 30px; border-top: 1px solid #ddd; padding-top: 15px; }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <img src="${logoBase64}" alt="Logo" class="logo">
-          <div class="title">CAHIER DES CHARGES</div>
+      <div class="block-validation">
+        <div class="val-title">Validation de la section – ${this.escapeHTML(section.titre)}</div>
+        <table class="val-table">
+          <tr>
+            <th>Décision client</th>
+            <td class="checks">☐ Conforme &nbsp; ☐ À revoir &nbsp; ☐ Refusée</td>
+            <th>Signature client</th>
+            <td class="sig"></td>
+          </tr>
+          <tr>
+            <th>Commentaire client</th>
+            <td colspan="3" class="comment"></td>
+          </tr>
+          <tr>
+            <th>Note prestataire</th>
+            <td colspan="3" class="comment"></td>
+          </tr>
+        </table>
+      </div>`;
+  }
+
+  buildPDFDocument(){
+    const logo=this.getLogoBase64();
+    // Chunk requirements per 6 lines for better readability
+    const chunk=(arr,size)=>{const o=[];for(let i=0;i<arr.length;i+=size)o.push(arr.slice(i,i+size));return o;};
+
+    const pages=[];
+    
+    // Generate table of contents
+    const tocEntries = [];
+    tocEntries.push('Sections Administratives');
+    this.sectionsStatiques.forEach(s => tocEntries.push(`• ${s.titre}`));
+    tocEntries.push('Sections Techniques');
+    this.sectionsDynamiques.forEach(s => tocEntries.push(`• ${s.titre}`));
+    tocEntries.push('Signatures et Mentions Légales');
+    
+    const sommaire = `
+      <div class="sommaire-block">
+        <h2 class="sommaire-title">Sommaire</h2>
+        <div class="sommaire-content">
+          ${tocEntries.map(entry => `<div class="sommaire-line">${entry}</div>`).join('')}
         </div>
-        <div class="cdc-details">
-          <div><strong>Projet:</strong> ${this.projectData.nom}</div>
-          <div><strong>N°:</strong> ${this.projectData.numero}</div>
-          <div><strong>Date:</strong> ${this.projectData.date}</div>
-          <div><strong>Client:</strong> ${this.projectData.client}</div>
-        </div>
-        <h2>Sections Administratives</h2>
-        ${adminSections}
-        <h2>Sections Techniques</h2>
-        ${techSections}
-        ${legal}
-      </body>
-      </html>
+      </div>
     `;
+    
+    // Cover + admin sections
+    const adminHTML=this.sectionsStatiques.map(s=>`
+      <div class="section-block">
+        <h3>${this.escapeHTML(s.titre)}</h3>
+        <div class="section-text">${s.contenu?this.escapeHTML(s.contenu).replace(/\n/g,'<br>'):'<em>Contenu à renseigner</em>'}</div>
+      </div>`).join('');
+
+    pages.push(`
+      <div class="page">
+        <header class="page-header">
+          <div class="head-left"><img src="${logo}" class="logo"><div class="brand">Blume Horizon</div></div>
+          <div class="doc-ref"><div class="doc-type">CAHIER DES CHARGES</div><div class="doc-num">${this.projectData.numero}</div></div>
+        </header>
+        <main class="content">
+          <div class="project-meta">
+            <div><strong>Projet:</strong> ${this.escapeHTML(this.projectData.nom||'')}</div>
+            <div><strong>Client:</strong> ${this.escapeHTML(this.projectData.client||'')}</div>
+            <div><strong>Date:</strong> ${this.projectData.date}</div>
+          </div>
+          ${sommaire}
+          <h2 class="sec-title">Sections Administratives</h2>
+          ${adminHTML}
+        </main>
+      </div>`);
+
+    // Technical sections; each may span multiple pages
+    this.sectionsDynamiques.forEach(section=>{
+      const reqChunks=chunk(section.requirements,6);
+      reqChunks.forEach((rc,idx)=>{
+        const reqTable=`<table class="req-table"><thead><tr><th style="width:30%">Demande</th><th style="width:46%">Critère d'acceptation</th><th style="width:12%">Accepté</th><th style="width:12%">Note</th></tr></thead><tbody>${rc.map(r=>`<tr><td>${this.escapeHTML(r.demande)}</td><td>${this.escapeHTML(r.critere)}</td><td>${r.accepte?this.escapeHTML(r.accepte):''}</td><td></td></tr>`).join('')}</tbody></table>`;
+        const addValidation = (idx===reqChunks.length-1) ? this.renderValidationBlock(section) : '';
+        pages.push(`
+        <div class="page">
+          <header class="page-header">
+            <div class="head-left"><img src="${logo}" class="logo"><div class="brand-sm">CDC</div></div>
+            <div class="doc-ref small">Section technique</div>
+          </header>
+          <main class="content">
+            <h2 class="sec-title">${this.escapeHTML(section.titre)}${reqChunks.length>1?` <span class="part">(Partie ${idx+1}/${reqChunks.length})</span>`:''}</h2>
+            ${section.description && idx===0?`<p class="section-desc">${this.escapeHTML(section.description)}</p>`:''}
+            ${reqTable}
+            ${addValidation}
+          </main>
+        </div>`);
+      });
+    });
+
+    // Final page
+    pages.push(`
+      <div class="page">
+        <header class="page-header">
+          <div class="head-left"><img src="${logo}" class="logo"><div class="brand-sm">CDC</div></div>
+          <div class="doc-ref small">Signatures</div>
+        </header>
+        <main class="content">
+          <h2 class="sec-title">Signatures finales</h2>
+          <div class="signatures-wrapper">
+            <div class="sig-block">
+              <h4>Client</h4>
+              <div class="sig-box"></div>
+              <p class="sig-note">Date: ____ / ____ / ______</p>
+            </div>
+            <div class="sig-block">
+              <h4>Prestataire</h4>
+              <div class="sig-box"></div>
+              <p class="sig-note">Date: ____ / ____ / ______</p>
+            </div>
+          </div>
+          <div class="legal">
+            <p><strong>Nature du document:</strong> Ce cahier des charges n'est pas contractuel mais constitue un engagement du client à approuver le projet final dans une forme correspondant le plus fidèlement possible aux spécifications décrites.</p>
+            <p><strong>Validation définitive:</strong> Une fois signé, ce cahier des charges n'est pas révisable, sauf demande exceptionnelle entraînant une surfacturation et un retard de livraison.</p>
+            <p><strong>Objectif:</strong> Ce document vise à éviter les retards de travail en définissant clairement les attentes et spécifications du projet.</p>
+            <p><strong>Confidentialité:</strong> Ce document est strictement confidentiel et destiné à l'usage exclusif des parties signataires.</p>
+            <p><strong>Droits:</strong> Blume Horizon - Tous droits réservés.</p>
+          </div>
+        </main>
+      </div>`);
+
+    // Compose final with CSS + pagination script
+    const total=pages.length;
+    const css=`
+      *{box-sizing:border-box;} body{margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#1f2937;background:#f8fafc;line-height:1.6;} .page{width:210mm;min-height:297mm;margin:0 auto 16mm;background:#fff;position:relative;padding:20mm 20mm 24mm;display:flex;flex-direction:column;border:1px solid #e2e8f0;box-shadow:0 6px 16px rgba(0,0,0,.1);border-radius:2px;} .page:last-child{margin-bottom:0;} header.page-header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f4c81;padding-bottom:12px;margin-bottom:24px;} .logo{height:55px;width:auto;object-fit:contain;} .brand{font-size:22px;font-weight:700;color:#0f4c81;letter-spacing:.3px;} .brand-sm{font-size:18px;font-weight:600;color:#0f4c81;} .doc-ref{text-align:right;font-size:13px;font-weight:600;color:#0f4c81;} .doc-ref.small{font-size:12px;} .doc-type{font-size:14px;letter-spacing:.5px;} .doc-num{font-size:12px;margin-top:6px;padding:6px 10px;border:1px solid #0f4c81;border-radius:6px;display:inline-block;background:#f0f7ff;} main.content{flex:1;display:block;} h2.sec-title{font-size:20px;margin:0 0 18px;color:#0f4c81;letter-spacing:.3px;font-weight:700;border-left:4px solid #0f4c81;padding-left:12px;} h2.sec-title .part{font-size:13px;color:#374151;font-weight:500;} .project-meta{background:linear-gradient(135deg,#eef6fb 0%,#f0f7ff 100%);border:1px solid #c5d9e6;padding:16px 18px;border-radius:10px;font-size:14px;line-height:1.6;margin-bottom:26px;box-shadow:0 2px 4px rgba(15,76,129,.08);} .sommaire-block{background:#f8fafc;border:1px solid #e2e8f0;padding:18px 20px;border-radius:10px;margin-bottom:26px;} .sommaire-title{font-size:18px;color:#0f4c81;margin:0 0 14px;font-weight:700;border-bottom:2px solid #0f4c81;padding-bottom:8px;} .sommaire-content{} .sommaire-line{padding:4px 0;font-size:13px;color:#374151;border-bottom:1px dotted #e2e8f0;} .sommaire-line:last-child{border-bottom:none;} .section-block{margin-bottom:28px;padding:16px 0;} .section-block h3{margin:0 0 10px;font-size:16px;color:#0f4c81;border-left:3px solid #0f4c81;padding-left:10px;font-weight:600;} .section-text{font-size:14px;line-height:1.65;color:#374151;padding-left:13px;} table.req-table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:13px;box-shadow:0 2px 4px rgba(0,0,0,.05);border-radius:8px;overflow:hidden;} table.req-table th{background:#0f4c81;color:#fff;padding:12px 10px;text-align:left;font-weight:600;font-size:12px;letter-spacing:.3px;} table.req-table td{border:1px solid #dce5ec;padding:10px;vertical-align:top;} table.req-table tbody tr:nth-child(even) td{background:#f8fafc;} table.req-table tbody tr:hover td{background:#f0f7ff;} .section-desc{font-size:13px;font-style:italic;margin:0 0 14px;color:#4b5563;padding:8px 12px;background:#f8fafc;border-radius:6px;border-left:3px solid #94a3b8;} .block-validation{margin-top:22px;border:2px solid #d8e2ea;border-radius:12px;padding:18px 20px;background:linear-gradient(135deg,#f5f9fc 0%,#eef6fb 100%);box-shadow:0 4px 8px rgba(15,76,129,.1);} .block-validation .val-title{font-size:14px;font-weight:700;color:#0f4c81;margin:0 0 12px;text-transform:uppercase;letter-spacing:.5px;} .val-table{width:100%;border-collapse:collapse;font-size:12px;} .val-table th,.val-table td{border:1px solid #d8e2ea;padding:10px;vertical-align:top;} .val-table th{background:#eef4f8;text-align:left;font-weight:700;color:#0f4c81;} .val-table .checks{white-space:nowrap;font-weight:600;} .sig{height:80px;background:#fff;border-radius:4px;} .comment{height:80px;background:#fff;border-radius:4px;} .signatures-wrapper{display:flex;gap:32px;margin:16px 0 32px;} .sig-block{flex:1;background:linear-gradient(135deg,#f5f9fc 0%,#eef6fb 100%);border:2px solid #d8e2ea;padding:20px;border-radius:12px;text-align:center;box-shadow:0 4px 8px rgba(15,76,129,.1);} .sig-block h4{margin:0 0 12px;color:#0f4c81;font-size:15px;font-weight:700;} .sig-box{height:100px;border:3px dashed #0f4c81;border-radius:10px;background:#fff;} .sig-note{font-size:12px;color:#4b5563;margin:10px 0 0;font-weight:500;} .legal{font-size:12px;line-height:1.7;color:#374151;border-top:3px solid #0f4c81;padding-top:18px;background:#f8fafc;padding:18px;border-radius:8px;} .legal p{margin-bottom:12px;} .legal strong{color:#0f4c81;} @media print{ body{background:#fff;} .page{margin:0;background:#fff;box-shadow:none;border:none;} }
+    `;
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CDC ${this.projectData.numero}</title><style>${css}</style></head><body>${pages.join('')}</body></html>`;
+    return html;
   }
   constructor() {
     console.log(
@@ -757,7 +807,7 @@ class CahierChargesManager {
   }
 
   openPreviewPopup() {
-  const previewContent = this.generateCDC_HTML();
+  const previewContent = this.buildPDFDocument();
 
     const popup = window.open(
       "",
@@ -888,7 +938,7 @@ class CahierChargesManager {
     }
 
     try {
-  const content = this.generateCDC_HTML();
+  const content = this.buildPDFDocument();
       if (window.require) {
         const { ipcRenderer } = require('electron');
         const os = require('os');
@@ -934,70 +984,8 @@ class CahierChargesManager {
     }
   }
 
-  getPDFStyles() {
-    return `
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      body { font-family: Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #333; background: #f6faf7; }
-      .pdf-document { max-width: 210mm; margin: 0 auto; padding: 24mm; background: #f6faf7; }
-      .pdf-page { page-break-after: always; position: relative; min-height: 257mm; display: flex; flex-direction: column; justify-content: flex-start; background: #fff; box-shadow: 0 0 0 1px #e2e8f0; border-radius: 12px; }
-      .pdf-page-final { page-break-after: auto; }
-      .pdf-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; border-bottom: 2px solid #007cba; padding-bottom: 24px; }
-      .logo-section { display: flex; align-items: center; gap: 22px; }
-      .logo { max-width: 120px; max-height: 70px; border-radius: 10px; box-shadow: 0 2px 8px rgba(28,112,71,0.08); }
-      .company-info h1 { color: #007cba; font-size: 2.1rem; margin-bottom: 2px; font-weight: 700; letter-spacing: .5px; }
-      .company-info p { color: #4d5b60; font-style: italic; font-size: 1.1rem; }
-      .document-info { text-align: right; }
-      .document-info h2 { color: #174e31; font-size: 1.25rem; margin-bottom: 10px; font-weight: 700; letter-spacing: .4px; }
-      .document-info p { color: #4d5b60; font-size: 1.05rem; }
-      .pdf-project-info { margin: 32px 0; background: #e3f5eb; padding: 22px 28px; border-radius: 10px; border-left: 6px solid #007cba; }
-      .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 10px; }
-      .info-grid div { font-size: 1.05rem; color: #174e31; }
-      .pdf-section { margin: 36px 0; page-break-inside: avoid; }
-      .pdf-section h3 { color: #007cba; font-size: 1.25rem; margin-bottom: 18px; border-left: 6px solid #007cba; padding-left: 16px; font-weight: 700; letter-spacing: .3px; background: linear-gradient(90deg,#e3f5eb 0,#fff 80%); border-bottom: none; }
-      .section-desc { margin-bottom: 18px; font-style: italic; color: #4d5b60; font-size: 1.05rem; }
-      .requirements-table { width: 100%; border-collapse: collapse; margin: 18px 0 24px; font-size: 1.05rem; }
-      .requirements-table th { background: #e3f5eb; padding: 14px 14px; border: none; font-weight: 700; text-transform: uppercase; color: #007cba; letter-spacing: .5px; font-size: 1.05rem; }
-      .requirements-table td { padding: 12px 14px; border: none; background: #fff; border-bottom: 1px solid #cfe3d7; }
-      .requirements-table tr:nth-child(even) td { background: #f6faf7; }
-      .status-oui .status-badge { background: #15803d; color: #fff; border-radius: 8px; padding: 4px 14px; font-size: 1em; font-weight: 700; letter-spacing: .5px; }
-      .status-non .status-badge { background: #dc2626; color: #fff; border-radius: 8px; padding: 4px 14px; font-size: 1em; font-weight: 700; letter-spacing: .5px; }
-      .status-conditionnel .status-badge { background: #eab308; color: #222; border-radius: 8px; padding: 4px 14px; font-size: 1em; font-weight: 700; letter-spacing: .5px; }
-      .requirements-table td.status-oui, .requirements-table td.status-non, .requirements-table td.status-conditionnel { text-align: center; }
-      /* Tableau de validation stylé */
-      .validation-table-pdf { margin-top: 18px; background: #e3f5eb; border-radius: 10px; padding: 16px 18px 18px; box-shadow: 0 1px 4px rgba(28,112,71,0.07); }
-      .validation-grid-pdf { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
-      .validation-grid-pdf td { border: none; padding: 12px 14px; vertical-align: top; }
-      .validation-label-pdf { font-weight: 700; background: #d9e2e7; width: 18%; text-align: center; border-radius: 8px; }
-      .validation-checkbox-pdf { text-align: center; font-weight: 700; letter-spacing: 1px; background: #fff; width: 10%; font-size: 1.05rem; border-radius: 8px; }
-      .validation-checkbox-pdf:before { content: "☐ "; color: #007cba; font-size: 1.2em; font-weight: 700; }
-      .signature-cell-pdf { text-align: center; font-weight: 700; background: #d9e2e7; width: 30%; border-radius: 8px; }
-      .comment-label-pdf { font-weight: 700; background: #e3f5eb; width: 18%; border-radius: 8px; }
-      .comment-area-pdf { background: #fff; min-height: 80px; border-radius: 8px; box-shadow: inset 0 0 0 1px #cfe3d7; }
-      .comment-area-pdf.large { min-height: 140px; }
-      .signature-area-pdf { background: #fff; min-height: 100px; position: relative; border-radius: 8px; box-shadow: inset 0 0 0 1px #cfe3d7; }
-      .signature-area-pdf:after { content: "Sign."; position: absolute; top: 4px; right: 6px; font-size: 12px; color: #94a3b8; }
-      .validation-grid-pdf tr:first-child td { background: #f6faf7; }
-      .validation-grid-pdf tr td:first-child { font-size: 1.05rem; }
-      .validation-grid-pdf tr:last-child td { border-bottom: none; }
-      .validation-grid-pdf td.comment-area-pdf { padding: 0; }
-      .comment-area-pdf { position: relative; }
-      .comment-area-pdf:before { content: ""; display: block; height: 100%; background: repeating-linear-gradient( to bottom, transparent 0, transparent 18px, rgba(28,112,71,0.08) 19px ); opacity: .5; }
-      /* Pagination et pied de page */
-      .page-footer-ref { position: absolute; bottom: 14mm; left: 0; right: 0; text-align: center; font-size: 1.05rem; color: #007cba; font-weight: 600; letter-spacing: .3px; }
-      .pdf-page-static .pdf-section:last-of-type { margin-bottom: 24px; }
-      .static-page-footer-note { margin-top: auto; font-size: 1.05rem; font-style: italic; color: #555; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
-      .pdf-page-dynamic .pdf-section { flex: 1 0 auto; }
-      /* Footer légal et signatures */
-      .pdf-footer { margin-top: 54px; }
-      .legal-mentions { margin-bottom: 32px; padding: 22px; background: #e3f5eb; border-radius: 10px; box-shadow: 0 1px 4px rgba(28,112,71,0.07); }
-      .legal-mentions h4 { color: #007cba; margin-bottom: 10px; font-size: 1.15rem; }
-      .legal-mentions p { margin-bottom: 10px; font-size: 1.05rem; color: #4d5b60; }
-      .signatures { display: flex; justify-content: space-between; gap: 32px; }
-      .signature-block { flex: 1; text-align: center; background: #f6faf7; border-radius: 10px; box-shadow: 0 1px 4px rgba(28,112,71,0.07); padding: 22px 14px; }
-      .signature-block h4 { margin-bottom: 10px; color: #007cba; font-size: 1.15rem; }
-      .signature-line { border-bottom: 2px solid #007cba; height: 54px; margin: 20px 0; }
-    `;
-  }
+  // getPDFStyles no longer used; kept empty for backward compatibility
+  getPDFStyles(){return ''}
 }
 
 // Initialisation globale
