@@ -1,0 +1,156 @@
+[
+  {
+    "id": "confidentialite-engagement-prestataire",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Engagement de confidentialité du prestataire (Commun)",
+    "texte": "Le prestataire s’engage à garder strictement confidentielles toutes les informations, documents et données techniques communiquées par le client dans le cadre de la prestation."
+  },
+  {
+    "id": "confidentialite-limitee-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Confidentialité limitée (B2B)",
+    "texte": "Le prestataire s’engage uniquement à ne pas divulguer les données sensibles (accès, identifiants, données clients). Les informations techniques non confidentielles peuvent être réutilisées pour d’autres projets."
+  },
+  {
+    "id": "confidentialite-conformite-rgpd",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Conformité RGPD (Commun)",
+    "texte": "Le prestataire s’engage à traiter les données personnelles conformément au Règlement Général sur la Protection des Données (UE 2016/679) et à la loi française Informatique et Libertés."
+  },
+  {
+    "id": "confidentialite-rgpd-charge-client-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Conformité à la charge du client (B2B)",
+    "texte": "Le prestataire agit uniquement comme exécutant technique. Le client est seul responsable de la conformité RGPD de son site et de la gestion des données de ses utilisateurs."
+  },
+  {
+    "id": "confidentialite-stockage-local-securise",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Stockage local sécurisé (Commun)",
+    "texte": "Les informations non sensibles du client (nom, contact, cahier des charges, factures) peuvent être stockées localement sur une base de données sécurisée et non accessible depuis Internet."
+  },
+  {
+    "id": "confidentialite-aucune-conservation-b2c",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Aucune conservation de données (B2C)",
+    "texte": "Le prestataire ne conserve aucune donnée du client après livraison du projet. Tous les fichiers et informations sont supprimés sous 30 jours."
+  },
+  {
+    "id": "confidentialite-responsabilite-donnees-hebergees",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Responsabilité des données hébergées (Commun)",
+    "texte": "Le client est pleinement responsable du contenu et des données stockées sur son site web, y compris les données personnelles collectées via formulaires ou cookies."
+  },
+  {
+    "id": "confidentialite-gestion-partagee-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Gestion partagée des données (B2B)",
+    "texte": "Le prestataire peut assister le client dans la mise en conformité RGPD (mentions légales, consentement cookies, sécurisation). Cette aide est facturée selon le devis."
+  },
+  {
+    "id": "confidentialite-destruction-donnees-apres-projet",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Destruction des données après projet (Commun)",
+    "texte": "Le prestataire s’engage à supprimer toutes les données clients (codes d’accès, contenus, fichiers, identifiants) à la demande du client ou après la fin du contrat."
+  },
+  {
+    "id": "confidentialite-conservation-limitee-preuve-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Conservation limitée pour preuve (B2B)",
+    "texte": "Le prestataire conserve certaines données pendant 12 mois maximum à des fins de preuve technique ou légale (sauvegarde du code, factures, courriers)."
+  },
+  {
+    "id": "confidentialite-non-divulgation-identifiants",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Non-divulgation des identifiants (Commun)",
+    "texte": "Les identifiants et mots de passe transmis au prestataire sont strictement confidentiels et ne peuvent être communiqués à un tiers sans autorisation écrite du client."
+  },
+  {
+    "id": "confidentialite-gestion-partagee-acces-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Gestion partagée des accès (B2B)",
+    "texte": "Le prestataire peut confier temporairement les identifiants à des collaborateurs ou partenaires techniques pour la bonne exécution du projet."
+  },
+  {
+    "id": "confidentialite-droit-acces-rectification-b2c",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Droit d’accès et de rectification (B2C)",
+    "texte": "Conformément à la loi Informatique et Libertés, le client peut demander à tout moment la rectification, la suppression ou la restitution de ses données stockées par le prestataire."
+  },
+  {
+    "id": "confidentialite-droit-rectification-non-applicable-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Droit de rectification non applicable (B2B)",
+    "texte": "Les données contractuelles (factures, devis, contrats) sont conservées selon les obligations légales et ne peuvent pas être modifiées après signature."
+  },
+  {
+    "id": "confidentialite-securite-transmissions",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Sécurité des transmissions (Commun)",
+    "texte": "Le prestataire met en œuvre les moyens nécessaires pour assurer la sécurité et la confidentialité des échanges (SSL, chiffrement, protocole HTTPS, etc.)."
+  },
+  {
+    "id": "confidentialite-absence-garantie-technique-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Absence de garantie technique (B2B)",
+    "texte": "Le prestataire ne garantit pas la sécurité des transmissions électroniques. Le client reste responsable de la sécurité de son environnement technique."
+  },
+  {
+    "id": "confidentialite-notification-faille",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Notification de faille (Commun)",
+    "texte": "En cas d’incident de sécurité ou de fuite de données détectée sur les serveurs ou outils utilisés, le prestataire informera le client dans les 72 heures suivant la découverte."
+  },
+  {
+    "id": "confidentialite-notification-non-obligatoire-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Notification non obligatoire (B2B)",
+    "texte": "Le prestataire ne s’engage pas à notifier les incidents mineurs de sécurité n’ayant pas d’impact direct sur les données du client."
+  },
+  {
+    "id": "confidentialite-non-responsabilite-services-tiers",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Non-responsabilité des services tiers (Commun)",
+    "texte": "Le prestataire ne peut être tenu responsable des incidents liés aux services tiers (hébergeur, nom de domaine, plugin, CMS, etc.) utilisés pour le projet."
+  },
+  {
+    "id": "confidentialite-assistance-incident-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Assistance en cas d’incident (B2B)",
+    "texte": "En cas d’incident ou de faille sur un service tiers, le prestataire s’engage à assister le client dans la procédure de rétablissement ou de contact fournisseur, selon un tarif horaire convenu."
+  },
+  {
+    "id": "confidentialite-transfert-donnees-b2c",
+    "categorie": "confidentialite_rgpd",
+    "type": "clause",
+    "nom": "Transfert de données (B2C)",
+    "texte": "Le prestataire ne transfère aucune donnée client vers un pays tiers situé hors de l’Union européenne."
+  },
+  {
+    "id": "confidentialite-transfert-autorise-b2b",
+    "categorie": "confidentialite_rgpd",
+    "type": "anti-clause",
+    "nom": "Transfert autorisé (B2B)",
+    "texte": "Le prestataire peut utiliser des services hébergés en dehors de l’UE (ex. serveurs ou outils cloud) si cela est nécessaire à la réalisation du projet."
+  }
+]

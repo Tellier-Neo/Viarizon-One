@@ -1,0 +1,156 @@
+[
+  {
+    "id": "maintenance-garantie-bon-fonctionnement",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Garantie de bon fonctionnement (Commun)",
+    "texte": "Le prestataire garantit le bon fonctionnement du site livré pendant une période de 30 jours à compter de la date de livraison. Cette garantie couvre les bugs mineurs ou dysfonctionnements liés au code fourni."
+  },
+  {
+    "id": "maintenance-absence-garantie",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Absence de garantie post-livraison (B2B/B2C)",
+    "texte": "Aucune garantie n’est accordée après livraison du projet. Toute correction ou intervention postérieure fera l’objet d’une nouvelle facturation."
+  },
+  {
+    "id": "maintenance-correction-bugs-gratuite",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Correction gratuite de bugs mineurs (Commun)",
+    "texte": "Pendant la période de garantie, le prestataire corrige gratuitement tout bug mineur signalé par le client, sous réserve qu’il ne résulte pas d’une mauvaise utilisation ou d’une modification du code par le client."
+  },
+  {
+    "id": "maintenance-corrections-payantes-des-livraison",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Corrections payantes dès livraison (B2B/B2C)",
+    "texte": "Toute intervention technique post-livraison, même mineure, fera l’objet d’un devis complémentaire accepté par le client avant toute action."
+  },
+  {
+    "id": "maintenance-exclusion-garantie-modification-client",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Exclusion de garantie pour modification par le client (Commun)",
+    "texte": "Toute modification du code, du design ou des fichiers du site effectuée par le client ou par un tiers annule la garantie offerte par le prestataire."
+  },
+  {
+    "id": "maintenance-maintien-garantie-malgre-modification",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Maintien de garantie malgré modification (B2B/B2C)",
+    "texte": "La garantie reste applicable même en cas de modification du site par le client, tant que la structure globale du projet n’est pas altérée."
+  },
+  {
+    "id": "maintenance-absence-obligation-maintenance",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Absence d’obligation de maintenance (Commun)",
+    "texte": "Le prestataire n’est pas tenu d’assurer une maintenance ou une mise à jour du site après livraison, sauf en cas de contrat de maintenance distinct signé entre les parties."
+  },
+  {
+    "id": "maintenance-incluse",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Maintenance incluse (B2B/B2C)",
+    "texte": "Une maintenance technique et corrective est incluse pendant une durée définie à compter de la livraison (ex. 3 mois), sans frais supplémentaires."
+  },
+  {
+    "id": "maintenance-offre-optionnelle",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Offre de maintenance optionnelle (Commun)",
+    "texte": "Une offre de maintenance peut être proposée au client sous forme d’un abonnement mensuel ou annuel, incluant mises à jour, sauvegardes et surveillance du site. Les conditions et tarifs sont définis dans un devis séparé."
+  },
+  {
+    "id": "maintenance-aucune-prestation-optionnelle",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Aucune prestation optionnelle de maintenance (B2B/B2C)",
+    "texte": "Le prestataire ne propose pas de service de maintenance post-livraison. Le client est responsable de la gestion et de l’entretien de son site."
+  },
+  {
+    "id": "maintenance-delais-intervention",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Délais d’intervention (Commun)",
+    "texte": "En cas de demande de correction ou de maintenance, le prestataire s’engage à intervenir dans un délai raisonnable, généralement compris entre 3 et 10 jours ouvrés, selon la nature du problème."
+  },
+  {
+    "id": "maintenance-absence-engagement-delai",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Absence d’engagement de délai (B2B/B2C)",
+    "texte": "Aucun délai d’intervention n’est garanti. Les interventions sont effectuées selon les disponibilités du prestataire."
+  },
+  {
+    "id": "maintenance-support-email",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Support technique par e-mail uniquement (Commun)",
+    "texte": "Le support technique est assuré exclusivement par e-mail à l’adresse indiquée dans le contrat. Aucune assistance téléphonique ou sur site n’est incluse sauf accord écrit."
+  },
+  {
+    "id": "maintenance-support-multicanal",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Support multi-canal (B2B/B2C)",
+    "texte": "Le support technique est disponible par e-mail, téléphone et visioconférence, selon les horaires de disponibilité du prestataire."
+  },
+  {
+    "id": "maintenance-exclusion-hebergement",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Exclusion de responsabilité pour l’hébergement (Commun)",
+    "texte": "Le prestataire n’est pas responsable des pannes, interruptions ou défaillances liées à l’hébergeur, ni des pertes de données résultant d’un incident externe."
+  },
+  {
+    "id": "maintenance-hebergement-garanti",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Hébergement garanti par le prestataire (B2B/B2C)",
+    "texte": "Le prestataire s’engage à assurer la disponibilité et la maintenance de l’hébergement choisi pour le site pendant la durée du contrat."
+  },
+  {
+    "id": "maintenance-sauvegarde-avant-intervention",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Sauvegarde ponctuelle avant intervention (Commun)",
+    "texte": "Avant toute intervention technique, le prestataire effectue une sauvegarde complète du site afin de prévenir toute perte accidentelle de données."
+  },
+  {
+    "id": "maintenance-pas-de-sauvegarde-garantie",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Pas de sauvegarde garantie (B2B/B2C)",
+    "texte": "Le prestataire n’est pas tenu d’effectuer une sauvegarde avant intervention. Le client est responsable de la conservation de ses données."
+  },
+  {
+    "id": "maintenance-frais-intervention-hors-garantie",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Frais d’intervention hors garantie (Commun)",
+    "texte": "Toute demande de correction, d’évolution ou d’intervention technique effectuée hors période de garantie sera facturée selon le taux horaire en vigueur ou via un devis accepté par le client."
+  },
+  {
+    "id": "maintenance-assistance-gratuite-illimitee",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Assistance gratuite illimitée (B2B/B2C)",
+    "texte": "Le prestataire s’engage à assurer un support technique et correctif gratuit sans limite de durée."
+  },
+  {
+    "id": "maintenance-responsabilite-limitee",
+    "categorie": "maintenance_garantie_support",
+    "type": "clause",
+    "nom": "Responsabilité limitée (Commun)",
+    "texte": "Le prestataire ne saurait être tenu responsable des dommages directs ou indirects liés à une mauvaise utilisation du site, à une faille de sécurité externe ou à une intervention non autorisée."
+  },
+  {
+    "id": "maintenance-responsabilite-etendue",
+    "categorie": "maintenance_garantie_support",
+    "type": "anti-clause",
+    "nom": "Responsabilité étendue (B2B/B2C)",
+    "texte": "Le prestataire assume la responsabilité de tout dommage ou dysfonctionnement, y compris ceux causés par un tiers ou une mauvaise utilisation du client."
+  }
+]
