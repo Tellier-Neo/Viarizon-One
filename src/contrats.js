@@ -1,56 +1,50 @@
 class ContratModule {
   constructor() {
-    console.log('[ContratModule] v2.0.0 - Générateur de Contrats Professionnels');
     this.contratData = {
-      // Informations entreprise initiatrice
       entreprise: {
-        nom: 'Blume Horizon',
-        initiateur: '',
-        poste: '',
-        adresse: '',
-        telephone: '',
-        email: '',
-        siret: ''
+        nom: "Blume Horizon",
+        initiateur: "",
+        poste: "",
+        adresse: "",
+        telephone: "",
+        email: "",
+        siret: "",
       },
-      // Informations générales du contrat
       numero: this.generateNumero(),
-      date: new Date().toLocaleDateString('fr-FR'),
-      titre: 'Contrat de création de produits digitaux',
-      
-      // Type et infos client
-      clientType: 'B2B',
+      date: new Date().toLocaleDateString("fr-FR"),
+      titre: "Contrat de création de produits digitaux",
+      clientType: "B2B",
       client: {
-        nom: '',
-        statut: '', // Pour B2B
-        adresse: '',
-        telephone: '',
-        email: '',
-        siret: '', // Pour B2B
-        representant: '' // Pour B2B
+        nom: "",
+        statut: "",
+        adresse: "",
+        telephone: "",
+        email: "",
+        siret: "",
+        representant: "",
       },
-      
-      // Références obligatoires
       references: {
-        devis: '',
-        cahierCharges: ''
+        devis: "",
+        cahierCharges: "",
       },
-      
-      // Données contractuelles
       projet: {
-        nom: '',
-        description: ''
-      }
+        nom: "",
+        description: "",
+      },
+      dateSignaturePrestataire: "",
+      dateSignatureClient: "",
     };
+    this.allClauses = [];
     this.init();
   }
 
   generateNumero() {
-    const chiffres = Array.from({ length: 4 }, () => 
+    const chiffres = Array.from({ length: 4 }, () =>
       Math.floor(Math.random() * 10)
-    ).join('');
-    const lettres = Array.from({ length: 3 }, () => 
+    ).join("");
+    const lettres = Array.from({ length: 3 }, () =>
       String.fromCharCode(65 + Math.floor(Math.random() * 26))
-    ).join('');
+    ).join("");
     return `CTR-${chiffres}${lettres}`;
   }
 
@@ -59,11 +53,10 @@ class ContratModule {
   }
 
   renderForm() {
-    const contentArea = document.getElementById('content-area');
+    const contentArea = document.getElementById("content-area");
     contentArea.innerHTML = `
       <style id="contrat-inline-style">
-        /* Style harmonisé avec les autres modules */
-        .contrat-container { max-width:1180px; margin:28px auto 72px; padding:34px 42px; background:#ffffff; border:1px solid #d9e2e7; border-radius:10px; font-family:'Segoe UI', Arial, sans-serif; box-shadow:0 4px 10px rgba(0,0,0,0.04); }
+        .contrat-container { max-width:1180px; margin:28px auto 72px; padding:34px 42px; background:#fff; border:1px solid #d9e2e7; border-radius:10px; font-family:'Segoe UI', Arial, sans-serif; box-shadow:0 4px 10px rgba(0,0,0,0.04); }
         .contrat-header { display:flex; justify-content:space-between; gap:40px; align-items:flex-start; padding-bottom:20px; margin-bottom:32px; border-bottom:2px solid #d9e2e7; }
         .document-type { margin:0; font-size:2rem; font-weight:700; letter-spacing:.5px; color:#164a2f; }
         .document-subtitle { font-size:1rem; margin-top:8px; color:#4d5b60; font-weight:500; }
@@ -76,45 +69,35 @@ class ContratModule {
         .btn-admin.preview:hover { background:#165a38; }
         .btn-admin.export { background:#e8cd55; color:#3a330a; }
         .btn-admin.export:hover { background:#d4b63c; }
-        
-        .contrat-sections-group { border:1px solid #d9e2e7; border-radius:10px; background:#ffffff; overflow:hidden; margin-bottom:24px; }
+        .contrat-sections-group { border:1px solid #d9e2e7; border-radius:10px; background:#fff; overflow:hidden; margin-bottom:24px; }
         .section-group-header { display:flex; align-items:center; gap:14px; padding:16px 22px; position:relative; }
         .section-group-header h2 { margin:0; font-size:0.95rem; font-weight:700; letter-spacing:.5px; }
         .section-icon { font-size:1.05rem; }
         .section-badge { font-size:0.6rem; font-weight:700; letter-spacing:1px; padding:6px 12px 5px; border-radius:40px; text-transform:uppercase; }
-        
-        .admin-section { background:linear-gradient(135deg,#e3f5eb 0%, #ffffff 120px); border-left:6px solid #1c7047; }
+        .admin-section { background:linear-gradient(135deg,#e3f5eb 0%, #fff 120px); border-left:6px solid #1c7047; }
         .admin-header h2 { color:#1c7047; }
         .admin-badge { background:#1c7047; color:#fff; }
-        
-        .legal-section { background:linear-gradient(135deg,#eceff1 0%, #ffffff 140px); border-left:6px solid #6b7280; }
+        .legal-section { background:linear-gradient(135deg,#eceff1 0%, #fff 140px); border-left:6px solid #6b7280; }
         .legal-header h2 { color:#555b63; }
         .legal-badge { background:#6b7280; color:#fff; }
-        
         .form-section { padding:24px 28px 30px; }
         .form-row { display:flex; flex-wrap:wrap; gap:26px; margin-bottom:16px; }
         .form-field { flex:1 1 260px; display:flex; flex-direction:column; gap:6px; }
         .form-field.full { flex:1 1 100%; }
         .form-field label { font-size:0.7rem; letter-spacing:.6px; text-transform:uppercase; font-weight:600; color:#4c5d52; }
-        .form-field input, .form-field select, .form-field textarea { padding:12px 16px; border:2px solid #c0d2c7; border-radius:8px; font-size:14px; background:#ffffff; transition:.18s border, .18s box-shadow; }
+        .form-field input, .form-field select, .form-field textarea { padding:12px 16px; border:2px solid #c0d2c7; border-radius:8px; font-size:14px; background:#fff; transition:.18s border, .18s box-shadow; }
         .form-field input[readonly] { background:#eef3f0; color:#4a5650; }
         .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline:none; border-color:#1c7047; box-shadow:0 0 0 3px rgba(28,112,71,0.25); }
         .form-field textarea { min-height:80px; resize:vertical; }
-        
-        .radio-group { display:flex; gap:16px; margin-top:8px; }
-        .radio-option { flex:1; }
-        .radio-option input[type="radio"] { display:none; }
-        .radio-label { display:flex; align-items:center; gap:12px; padding:16px 18px; border:2px solid #c0d2c7; border-radius:10px; cursor:pointer; transition:.18s all; background:#ffffff; }
-        .radio-label:hover { border-color:#1c7047; background:#f8fdf9; }
-        .radio-option input[type="radio"]:checked + .radio-label { border-color:#1c7047; background:#e3f5eb; box-shadow:0 0 0 3px rgba(28,112,71,0.15); }
-        .radio-icon { font-size:24px; }
-        .radio-text { display:flex; flex-direction:column; gap:2px; }
-        .radio-text strong { font-size:14px; color:#1c7047; }
-        .radio-text small { font-size:11px; color:#4c5d52; font-weight:normal; }
-        
-        @media (max-width:680px) { .radio-group{flex-direction:column;} }
+        .clauses-table { width:100%; border-collapse:collapse; margin-top:16px; }
+        .clauses-table th, .clauses-table td { padding:12px; border:1px solid #c0d2c7; text-align:left; }
+        .clauses-table th { background:#eef5f0; font-weight:600; color:#2e493a; }
+        .clauses-table td:nth-child(2) { white-space:pre-line; max-width:400px; }
+        .clauses-table .type-badge { padding:4px 8px; border-radius:12px; font-size:11px; font-weight:600; }
+        .clauses-table .type-b2b { background:#e3f5eb; color:#1c7047; }
+        .clauses-table .type-b2c { background:#fef3e2; color:#d97706; }
+        .clauses-table .type-commun { background:#f3f4f6; color:#6b7280; }
       </style>
-      
       <div class="contrat-container">
         <div class="contrat-header">
           <div class="header-left">
@@ -129,78 +112,32 @@ class ContratModule {
             </div>
           </div>
         </div>
-
         <!-- Section Entreprise Initiatrice -->
-        <!-- Section Ajout de clauses contractuelles (tout en bas) -->
-        <div id="clauses-section" class="contrat-sections-group legal-section" style="margin-top:32px;">
-          <div class="section-group-header legal-header">
-            <span class="section-icon">🧾</span>
-            <h2>CLAUSES CONTRACTUELLES</h2>
-            <span class="section-badge legal-badge">PERSONNALISABLE</span>
+        <div class="contrat-sections-group admin-section">
+          <div class="section-group-header admin-header">
+            <span class="section-icon">🏢</span>
+            <h2>ENTREPRISE INITIATRICE</h2>
+            <span class="section-badge admin-badge">OBLIGATOIRE</span>
           </div>
           <div class="form-section">
             <div class="form-row">
-              <div class="form-field" style="min-width:220px;">
-                <label>Catégorie</label>
-                <select id="clause-category" style="width:100%;padding:12px 16px;border:2px solid #c0d2c7;border-radius:8px;font-size:14px;background:#fff;">
-                  <option value="paiement">Paiement & acompte</option>
-                  <option value="livraison">Livraison, délai et retards</option>
-                </select>
+              <div class="form-field">
+                <label>Nom de l'entreprise</label>
+                <input type="text" id="entreprise-nom" value="${this.contratData.entreprise.nom}" readonly>
               </div>
-              <div class="form-field" style="min-width:220px;">
-                <label>Clause</label>
-                <select id="clause-select" style="width:100%;padding:12px 16px;border:2px solid #c0d2c7;border-radius:8px;font-size:14px;background:#fff;">
-                  <option value="">-- Sélectionner une clause --</option>
-                </select>
-              </div>
-              <div class="form-field" style="flex:2;">
-                <label>Texte</label>
-                <textarea id="clause-text" readonly style="min-height:80px;"></textarea>
-              </div>
-              <div class="form-field" style="align-self:flex-end;">
-                <button id="add-clause-btn" class="btn-admin" type="button" style="margin-top:8px;">➕ Ajouter la clause au contrat</button>
+              <div class="form-field">
+                <label>Date de rédaction</label>
+                <input type="text" id="contrat-date" value="${this.contratData.date}" readonly>
               </div>
             </div>
             <div class="form-row">
-              <div class="form-field full">
-                <table id="clauses-table" style="width:100%;border-collapse:collapse;margin-top:18px;">
-                  <thead>
-                    <tr style="background:#eef5f0;">
-                      <th style="padding:8px 12px;border:1px solid #c0d2c7;text-align:left;">Nom de la clause</th>
-                      <th style="padding:8px 12px;border:1px solid #c0d2c7;text-align:left;">Texte</th>
-                      <th style="padding:8px 12px;border:1px solid #c0d2c7;text-align:center;">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="clauses-table-body">
-                  </tbody>
-                </table>
+              <div class="form-field">
+                <label>Initiateur du contrat *</label>
+                <input type="text" id="entreprise-initiateur" placeholder="Nom et prénom" required>
               </div>
-            </div>
-          </div>
-        </div>
-                      <textarea id="clause-text" readonly style="min-height:120px;"></textarea>
-                    </div>
-                  </div>
-                  <div class="form-row">
-                    <button id="add-clause-btn" class="btn-admin" type="button" style="margin-top:8px;">➕ Ajouter la clause au contrat</button>
-                  </div>
-                  <div class="form-row">
-                    <div class="form-field full">
-                      <table id="clauses-table" style="width:100%;border-collapse:collapse;margin-top:18px;">
-                        <thead>
-                          <tr style="background:#eef5f0;">
-                            <th style="padding:8px 12px;border:1px solid #c0d2c7;text-align:left;">Nom de la clause</th>
-                            <th style="padding:8px 12px;border:1px solid #c0d2c7;text-align:left;">Texte</th>
-                            <th style="padding:8px 12px;border:1px solid #c0d2c7;text-align:center;">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody id="clauses-table-body">
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <div class="form-field">
+                <label>Poste/Fonction *</label>
+                <input type="text" id="entreprise-poste" placeholder="Ex: Directeur, Gérant" required>
               </div>
             </div>
             <div class="form-row">
@@ -221,107 +158,10 @@ class ContratModule {
               <div class="form-field">
                 <label>SIRET</label>
                 <input type="text" id="entreprise-siret" placeholder="000 000 000 00000">
-              <!-- Section Clauses contractuelles -->
-              <div class="contrat-sections-group legal-section">
-                <div class="section-group-header legal-header">
-                  <span class="section-icon">🧾</span>
-                  <h2>CLAUSES CONTRACTUELLES</h2>
-                  <span class="section-badge legal-badge">PERSONNALISABLE</span>
-                </div>
-                <div class="form-section">
-                  <div class="form-row">
-                  <div class="form-row">
-                    <div class="form-field full">
-                      <label>Ajouter une clause (Livraison, délai et retards)</label>
-                      <select id="clause-livraison" style="width:100%;padding:12px 16px;border:2px solid #c0d2c7;border-radius:8px;font-size:14px;background:#fff;">
-                        <option value="">-- Sélectionner une clause --</option>
-                        <optgroup label="Délai standard">
-                          <option value="delai-b2b">Délai standard (B2B)</option>
-                          <option value="delai-b2c">Délai standard (B2C)</option>
-                          <option value="delai-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Prolongation de délai">
-                          <option value="prolongation-b2b">Prolongation de délai (B2B)</option>
-                          <option value="prolongation-b2c">Prolongation de délai (B2C)</option>
-                          <option value="prolongation-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Livraison partielle">
-                          <option value="livraison-partielle-b2b">Livraison partielle (B2B)</option>
-                          <option value="livraison-partielle-b2c">Livraison partielle (B2C)</option>
-                          <option value="livraison-partielle-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Retard non imputable">
-                          <option value="retard-non-imputable-b2b">Retard non imputable (B2B)</option>
-                          <option value="retard-non-imputable-b2c">Retard non imputable (B2C)</option>
-                          <option value="retard-non-imputable-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Validation et acceptation">
-                          <option value="validation-b2b">Validation et acceptation (B2B)</option>
-                          <option value="validation-b2c">Validation et acceptation (B2C)</option>
-                          <option value="validation-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Pénalité de retard du prestataire">
-                          <option value="penalite-prestataire-b2b">Pénalité de retard du prestataire (B2B)</option>
-                          <option value="penalite-prestataire-b2c">Pénalité de retard du prestataire (B2C)</option>
-                          <option value="penalite-prestataire-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Suspension">
-                          <option value="suspension">Suspension (B2B/B2C)</option>
-                          <option value="suspension-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                      </select>
-                    </div>
-                  </div>
-                    <div class="form-field full">
-                      <label>Ajouter une clause (Paiement & acompte)</label>
-                      <select id="clause-paiement" style="width:100%;padding:12px 16px;border:2px solid #c0d2c7;border-radius:8px;font-size:14px;background:#fff;">
-                        <option value="">-- Sélectionner une clause --</option>
-                        <optgroup label="Acompte obligatoire">
-                          <option value="acompte-b2b">Acompte obligatoire (B2B)</option>
-                          <option value="acompte-b2c">Acompte obligatoire (B2C)</option>
-                          <option value="acompte-anti-b2b">Anti-clause (B2B)</option>
-                          <option value="acompte-anti-b2c">Anti-clause (B2C)</option>
-                        </optgroup>
-                        <optgroup label="Pénalité de retard">
-                          <option value="penalite-b2b">Pénalité de retard (B2B)</option>
-                          <option value="penalite-b2c">Pénalité de retard (B2C)</option>
-                          <option value="penalite-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Modes de paiement">
-                          <option value="mode-b2b-b2c">Modes de paiement (B2B & B2C)</option>
-                          <option value="mode-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Facturation">
-                          <option value="facture-b2b">Facturation (B2B)</option>
-                          <option value="facture-b2c">Facturation (B2C)</option>
-                          <option value="facture-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Annulation pour non-paiement">
-                          <option value="annulation-b2b">Annulation pour non-paiement (B2B)</option>
-                          <option value="annulation-b2c">Annulation pour non-paiement (B2C)</option>
-                          <option value="annulation-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                        <optgroup label="Remboursement en cas d'annulation client">
-                          <option value="remboursement-b2c">Remboursement (B2C)</option>
-                          <option value="remboursement-b2b">Remboursement (B2B)</option>
-                          <option value="remboursement-anti">Anti-clause (B2B/B2C)</option>
-                        </optgroup>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="form-row">
-                    <div class="form-field full">
-                      <label>Texte de la clause sélectionnée</label>
-                      <textarea id="clause-text" readonly style="min-height:120px;"></textarea>
-                    </div>
-                  </div>
-                </div>
-              </div>
               </div>
             </div>
           </div>
         </div>
-
         <!-- Section Type de Client -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
@@ -360,7 +200,6 @@ class ContratModule {
             <div id="client-fields"></div>
           </div>
         </div>
-
         <!-- Section Références Obligatoires -->
         <div class="contrat-sections-group admin-section">
           <div class="section-group-header admin-header">
@@ -381,7 +220,6 @@ class ContratModule {
             </div>
           </div>
         </div>
-
         <!-- Section Projet -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
@@ -404,19 +242,57 @@ class ContratModule {
             </div>
           </div>
         </div>
+        <!-- Section Clauses Contractuelles -->
+        <div class="contrat-sections-group legal-section">
+          <div class="section-group-header legal-header">
+            <span class="section-icon">🧾</span>
+            <h2>CLAUSES CONTRACTUELLES</h2>
+            <span class="section-badge legal-badge">PERSONNALISABLE</span>
+          </div>
+          <div class="form-section">
+            <div class="form-row">
+              <div class="form-field">
+                <label>Sélectionner une clause</label>
+                <select id="clause-select" style="width:100%;">
+                  <option value="">-- Choisir une clause --</option>
+                </select>
+              </div>
+              <div class="form-field" style="align-self:flex-end;">
+                <button id="add-clause-btn" class="btn-admin" type="button">➕ Ajouter au contrat</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-field full">
+                <table class="clauses-table" id="clauses-table">
+                  <thead>
+                    <tr>
+                      <th>Titre de la clause</th>
+                      <th>Texte</th>
+                      <th>Type</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="clauses-table-body">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     `;
-
     this.renderClientFields();
     this.bindEvents();
   }
 
   renderClientFields() {
-    const clientTypeRadio = document.querySelector('input[name="client-type"]:checked');
-    const clientType = clientTypeRadio ? clientTypeRadio.value : 'B2B';
-    const container = document.getElementById('client-fields');
-    
-    if (clientType === 'B2B') {
+    const clientTypeRadio = document.querySelector(
+      'input[name="client-type"]:checked'
+    );
+    const clientType = clientTypeRadio ? clientTypeRadio.value : "B2B";
+    const container = document.getElementById("client-fields");
+    if (!container) return;
+    if (clientType === "B2B") {
       container.innerHTML = `
         <div class="form-row">
           <div class="form-field">
@@ -484,170 +360,421 @@ class ContratModule {
   }
 
   bindEvents() {
-    // Événements pour les boutons principaux
-    const previewBtn = document.getElementById('contrat-preview');
-    const exportBtn = document.getElementById('contrat-export');
-    
-    if (previewBtn) {
-      previewBtn.addEventListener('click', () => this.generatePreview());
-    }
-    
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => this.exportPDF());
-    }
-
-    // Événements pour changer le type de client
-    const clientTypeRadios = document.querySelectorAll('input[name="client-type"]');
-    clientTypeRadios.forEach(radio => {
-      radio.addEventListener('change', (e) => {
-        if (e.target.checked) {
-          this.contratData.clientType = e.target.value;
-          this.renderClientFields();
-        }
+    // Boutons Aperçu et Export PDF
+    setTimeout(() => {
+      const previewBtn = document.getElementById("contrat-preview");
+      const exportBtn = document.getElementById("contrat-export");
+      if (previewBtn) previewBtn.onclick = () => this.generatePreview();
+      if (exportBtn) exportBtn.onclick = () => this.exportPDF();
+    }, 0);
+    // Type de client
+    setTimeout(() => {
+      const radios = document.querySelectorAll('input[name="client-type"]');
+      radios.forEach((radio) => {
+        radio.onchange = (e) => {
+          if (e.target.checked) {
+            this.contratData.clientType = e.target.value;
+            this.renderClientFields();
+          }
+        };
       });
-    });
-
-    // Événements pour sauvegarder les données
+    }, 0);
+    // Champs dynamiques
     this.bindDataEvents();
-
-      // Gestion dynamique des clauses
-      const clauseCategory = document.getElementById('clause-category');
-      const clauseSelect = document.getElementById('clause-select');
-      const clauseText = document.getElementById('clause-text');
-      const addClauseBtn = document.getElementById('add-clause-btn');
-      const clausesTableBody = document.getElementById('clauses-table-body');
-
-      // Stockage des clauses chargées
-      this.clausesData = {};
-
-      // Charger les fichiers JSON de clauses
-      const loadClauses = async (cat) => {
-        let file = '';
-        if (cat === 'paiement') file = 'src/clauses_paiement.json';
-        if (cat === 'livraison') file = 'src/clauses_livraison.json';
-        if (!file) return [];
-        try {
-          const res = await fetch(file);
-          return await res.json();
-        } catch (e) {
-          return [];
+    // Clauses
+    setTimeout(() => {
+      const clauseSelect = document.getElementById("clause-select");
+      const addClauseBtn = document.getElementById("add-clause-btn");
+      const clausesTableBody = document.getElementById("clauses-table-body");
+      this.allClauses = [];
+      // Charger les clauses depuis JSON
+      const files = [
+        { file: "clauses_paiement.json", category: "Paiement & acompte" },
+        {
+          file: "clauses_livraison.json",
+          category: "Livraison, délai et retards",
+        },
+      ];
+      const loadAllClauses = async () => {
+        for (const { file, category } of files) {
+          try {
+            const res = await fetch(file);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const clauses = await res.json();
+            clauses.forEach((clause) => {
+              clause.category = category;
+              this.allClauses.push(clause);
+            });
+          } catch (e) {
+            console.error(e);
+          }
         }
-      };
-
-      // Remplir le select des clauses selon la catégorie
-      const updateClauseSelect = async () => {
-        const cat = clauseCategory.value;
-        if (!this.clausesData[cat]) {
-          this.clausesData[cat] = await loadClauses(cat);
-        }
-        const clauses = this.clausesData[cat] || [];
-        clauseSelect.innerHTML = '<option value="">-- Sélectionner une clause --</option>';
-        clauses.forEach(clause => {
-          const opt = document.createElement('option');
+        clauseSelect.innerHTML =
+          '<option value="">-- Choisir une clause --</option>';
+        this.allClauses.forEach((clause) => {
+          const opt = document.createElement("option");
           opt.value = clause.id;
-          opt.textContent = clause.nom;
+          opt.textContent = `[${clause.category}] ${clause.nom}`;
           clauseSelect.appendChild(opt);
         });
-        clauseText.value = '';
       };
-
-      clauseCategory.addEventListener('change', updateClauseSelect);
-      updateClauseSelect();
-
-      clauseSelect.addEventListener('change', () => {
-        const cat = clauseCategory.value;
-        const clauses = this.clausesData[cat] || [];
-        const clause = clauses.find(c => c.id === clauseSelect.value);
-        clauseText.value = clause ? clause.texte : '';
-      });
-
-      addClauseBtn.addEventListener('click', () => {
-        const cat = clauseCategory.value;
-        const clauses = this.clausesData[cat] || [];
-        const clause = clauses.find(c => c.id === clauseSelect.value);
-        if (clause) {
-          const row = document.createElement('tr');
-          row.innerHTML = `<td style='border:1px solid #c0d2c7;padding:8px 12px;'>${clause.nom}</td><td style='border:1px solid #c0d2c7;padding:8px 12px;white-space:pre-line;'>${clause.texte}</td><td style='border:1px solid #c0d2c7;padding:8px 12px;text-align:center;'><button class='btn-admin' type='button'>🗑️</button></td>`;
-          row.querySelector('button').addEventListener('click', () => row.remove());
+      loadAllClauses();
+      if (addClauseBtn) {
+        addClauseBtn.onclick = () => {
+          const selectedId = clauseSelect.value;
+          if (!selectedId) return;
+          const clause = this.allClauses.find((c) => c.id === selectedId);
+          if (!clause) return;
+          let type = "Commun";
+          if (clause.nom.includes("(B2B)")) type = "B2B";
+          else if (clause.nom.includes("(B2C)")) type = "B2C";
+          else if (
+            clause.nom.includes("(B2B & B2C)") ||
+            clause.nom.includes("(B2B/B2C)")
+          )
+            type = "Commun";
+          const typeBadgeClass =
+            type === "B2B"
+              ? "type-b2b"
+              : type === "B2C"
+              ? "type-b2c"
+              : "type-commun";
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${clause.nom}</td>
+            <td>${clause.texte}</td>
+            <td><span class="type-badge ${typeBadgeClass}">${type}</span></td>
+            <td style="text-align:center;"><button class="btn-admin" type="button">🗑️</button></td>
+          `;
+          row.querySelector("button").onclick = () => row.remove();
           clausesTableBody.appendChild(row);
-          clauseSelect.value = '';
-          clauseText.value = '';
-        }
-      });
+          clauseSelect.value = "";
+        };
+      }
+    }, 0);
   }
 
-
   bindDataEvents() {
-    // Données entreprise
     const fields = [
-      'entreprise-initiateur', 'entreprise-poste', 'entreprise-adresse',
-      'entreprise-telephone', 'entreprise-email', 'entreprise-siret',
-      'ref-devis', 'ref-cdc', 'projet-nom', 'projet-description'
+      "entreprise-initiateur",
+      "entreprise-poste",
+      "entreprise-adresse",
+      "entreprise-telephone",
+      "entreprise-email",
+      "entreprise-siret",
+      "ref-devis",
+      "ref-cdc",
+      "projet-nom",
+      "projet-description",
     ];
-
-    fields.forEach(fieldId => {
-      const element = document.getElementById(fieldId);
-      if (element) {
-        element.addEventListener('input', (e) => {
-          this.updateContratData(fieldId, e.target.value);
-        });
-      }
+    fields.forEach((fieldId) => {
+      const el = document.getElementById(fieldId);
+      if (el)
+        el.addEventListener("input", (e) =>
+          this.updateContratData(fieldId, e.target.value)
+        );
     });
   }
 
   updateContratData(fieldId, value) {
-    const parts = fieldId.split('-');
+    const parts = fieldId.split("-");
     if (parts.length === 2) {
       const [section, field] = parts;
-      if (section === 'entreprise') {
-        this.contratData.entreprise[field] = value;
-      } else if (section === 'ref') {
-        this.contratData.references[field === 'devis' ? 'devis' : 'cahierCharges'] = value;
-      } else if (section === 'projet') {
-        this.contratData.projet[field] = value;
+      if (section === "entreprise") this.contratData.entreprise[field] = value;
+      else if (section === "ref")
+        this.contratData.references[
+          field === "devis" ? "devis" : "cahierCharges"
+        ] = value;
+      else if (section === "projet") this.contratData.projet[field] = value;
+    }
+  }
+
+  collectFormData() {
+    // Récupère toutes les valeurs du formulaire
+    const get = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : "";
+    };
+    this.contratData.entreprise.initiateur = get("entreprise-initiateur");
+    this.contratData.entreprise.poste = get("entreprise-poste");
+    this.contratData.entreprise.adresse = get("entreprise-adresse");
+    this.contratData.entreprise.telephone = get("entreprise-telephone");
+    this.contratData.entreprise.email = get("entreprise-email");
+    this.contratData.entreprise.siret = get("entreprise-siret");
+    this.contratData.references.devis = get("ref-devis");
+    this.contratData.references.cahierCharges = get("ref-cdc");
+    this.contratData.projet.nom = get("projet-nom");
+    this.contratData.projet.description = get("projet-description");
+    this.contratData.client.nom = get("client-nom");
+    this.contratData.client.statut = get("client-statut");
+    this.contratData.client.representant = get("client-representant");
+    this.contratData.client.siret = get("client-siret");
+    this.contratData.client.adresse = get("client-adresse");
+    this.contratData.client.telephone = get("client-telephone");
+    this.contratData.client.email = get("client-email");
+  }
+
+  getSelectedClauses() {
+    const rows = document.querySelectorAll("#clauses-table-body tr");
+    const clauses = [];
+    rows.forEach((row) => {
+      const tds = row.querySelectorAll("td");
+      if (tds.length >= 3) {
+        clauses.push({
+          nom: tds[0].textContent,
+          texte: tds[1].textContent,
+          type: tds[2].textContent,
+        });
       }
-    }
-    console.log('[CONTRAT] Données mises à jour:', this.contratData);
+    });
+    return clauses;
   }
 
-  generatePreview() {
-    if (!this.validateForm()) {
-      alert('Veuillez remplir tous les champs obligatoires.');
-      return;
+  generateContratHTML(formData, clauses) {
+    // Logo en base64
+    let logoBase64 = "";
+    try {
+      const fs = require("fs");
+      const path = require("path");
+      const logoPath = path.join(process.cwd(), "src", "assets", "logo.png");
+      const logoBuffer = fs.readFileSync(logoPath);
+      logoBase64 = `data:image/png;base64,${logoBuffer.toString("base64")}`;
+    } catch (error) {
+      logoBase64 = "";
     }
 
-    console.log('[CONTRAT] Aperçu des données du contrat:', this.contratData);
-    alert('Aperçu généré. Template PDF à implémenter.');
+    const contractNumber = formData.numero || "CTR-XXXXXXX";
+    // Format professionnel : structure par articles, pas de tableau, style sobre
+    // On regroupe les clauses en articles
+    let articlesHtml = "";
+    clauses.forEach((clause, idx) => {
+      articlesHtml += `
+        <div class="article-block">
+          <div class="article-title">Article ${idx + 1}</div>
+          <div class="article-content">${clause.texte}</div>
+        </div>
+      `;
+    });
+
+    return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Contrat ${contractNumber}</title>
+      <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; color: #222; background: #fff; }
+        .contrat-doc-container { max-width: 900px; margin: 40px auto 40px; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.07); padding: 48px 54px 38px; }
+        .contrat-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e3e7ed; padding-bottom: 18px; margin-bottom: 32px; }
+        .contrat-logo { height: 48px; }
+        .contrat-title-block { text-align: right; }
+        .contrat-title { font-size: 2.1em; font-weight: 700; color: #164a2f; margin-bottom: 2px; }
+        .contrat-subtitle { font-size: 1.1em; color: #4d5b60; font-weight: 500; }
+        .contrat-meta { font-size: 0.95em; color: #6b7280; margin-top: 8px; }
+        .contrat-infos { display: flex; gap: 38px; margin-bottom: 32px; }
+        .contrat-block { background: #f3f6f9; border-radius: 8px; padding: 18px 22px; font-size: 1em; color: #1a463d; flex: 1; }
+        .contrat-block strong { color: #164a2f; }
+        .contrat-block .label { font-size: 0.9em; color: #6b7280; font-weight: 600; margin-bottom: 4px; display: block; }
+        .contrat-articles { margin-bottom: 38px; }
+        .article-block { margin-bottom: 22px; }
+        .article-title { font-size: 1.08em; font-weight: 700; color: #1c7047; margin-bottom: 6px; }
+        .article-content { font-size: 1em; color: #222; background: #f8f9fa; border-radius: 6px; padding: 12px 16px; }
+        .mentions-legales { font-size: 0.98em; color: #555; background: #f8f9fa; border-radius: 8px; padding: 18px 22px; margin-bottom: 38px; }
+        .signatures { display: flex; justify-content: space-between; gap: 38px; margin-top: 38px; }
+        .signature-block { flex: 1; text-align: center; background: #f3f6f9; border-radius: 8px; padding: 18px 22px; }
+        .signature-title { font-weight: 700; color: #164a2f; margin-bottom: 8px; }
+        .signature-date { font-size: 0.95em; color: #6b7280; margin-bottom: 18px; }
+        .signature-mention { font-size: 1em; color: #1c7047; margin-bottom: 18px; }
+        .signature-line { border-bottom: 1.5px solid #164a2f; width: 80%; margin: 18px auto 0; }
+      </style>
+    </head>
+    <body>
+      <div class="contrat-doc-container">
+        <div class="contrat-header">
+          <img src="${logoBase64}" alt="Logo" class="contrat-logo">
+          <div class="contrat-title-block">
+            <div class="contrat-title">CONTRAT PROFESSIONNEL</div>
+            <div class="contrat-subtitle">${
+              formData.titre || "Création de Produits Digitaux"
+            }</div>
+            <div class="contrat-meta">N° ${contractNumber} &nbsp;|&nbsp; Date : ${
+      formData.date || ""
+    }</div>
+          </div>
+        </div>
+        <div class="contrat-infos">
+          <div class="contrat-block">
+            <span class="label">Client</span>
+            <strong>${formData.client.nom || ""}</strong><br>
+            ${formData.client.statut ? formData.client.statut + "<br>" : ""}
+            ${
+              formData.client.representant
+                ? "Représenté par : " + formData.client.representant + "<br>"
+                : ""
+            }
+            ${
+              formData.client.siret
+                ? "SIRET : " + formData.client.siret + "<br>"
+                : ""
+            }
+            ${
+              formData.client.email
+                ? "Email : " + formData.client.email + "<br>"
+                : ""
+            }
+            ${formData.client.adresse ? formData.client.adresse + "<br>" : ""}
+            ${
+              formData.client.telephone
+                ? "Téléphone : " + formData.client.telephone + "<br>"
+                : ""
+            }
+          </div>
+          <div class="contrat-block">
+            <span class="label">Prestataire</span>
+            <strong>${formData.entreprise.nom || ""}</strong><br>
+            ${
+              formData.entreprise.initiateur
+                ? "Représenté par : " + formData.entreprise.initiateur + "<br>"
+                : ""
+            }
+            ${
+              formData.entreprise.siret
+                ? "SIRET : " + formData.entreprise.siret + "<br>"
+                : ""
+            }
+            ${
+              formData.entreprise.email
+                ? "Email : " + formData.entreprise.email + "<br>"
+                : ""
+            }
+            ${
+              formData.entreprise.adresse
+                ? formData.entreprise.adresse + "<br>"
+                : ""
+            }
+            ${
+              formData.entreprise.telephone
+                ? "Téléphone : " + formData.entreprise.telephone + "<br>"
+                : ""
+            }
+          </div>
+        </div>
+        <div class="contrat-articles">
+          ${articlesHtml}
+        </div>
+        <div class="mentions-legales">
+          <strong>Mentions légales :</strong><br>
+          En signant le présent contrat, le client reconnaît avoir pris connaissance de l'ensemble des articles et s'engage à les respecter.<br>
+          La signature, qu'elle soit apposée au format papier ou numérique, accompagnée de la mention "LU ET APPROUVÉ", a la même valeur légale.<br>
+          Le client ne pourra pas invoquer la méconnaissance d'un article pour se soustraire à ses obligations.<br>
+        </div>
+        <div class="signatures">
+          <div class="signature-block">
+            <div class="signature-title">Signature du prestataire</div>
+            <div class="signature-date">Fait le : ${
+              formData.dateSignaturePrestataire || ""
+            }</div>
+            <div class="signature-mention"></div>
+            <div class="signature-line"></div>
+          </div>
+          <div class="signature-block">
+            <div class="signature-title">Signature du client</div>
+            <div class="signature-date">Fait le : ${
+              formData.dateSignatureClient || ""
+            }</div>
+            <div class="signature-mention"></div>
+            <div class="signature-line"></div>
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+    `;
   }
 
-  exportPDF() {
-    if (!this.validateForm()) {
-      alert('Veuillez remplir tous les champs obligatoires.');
-      return;
-    }
+  showPreviewModal(htmlContent) {
+    const previewWindow = window.open(
+      "",
+      "_blank",
+      "width=900,height=700,scrollbars=yes"
+    );
+    previewWindow.document.write(htmlContent);
+    previewWindow.document.close();
+    previewWindow.focus();
+  }
 
-    console.log('[CONTRAT] Export PDF - données:', this.contratData);
-    alert('Export PDF à implémenter.');
+  async downloadPDF(htmlContent) {
+    // Export PDF dans le dossier CONTRATS sur le bureau
+    try {
+      const { ipcRenderer } = require("electron");
+      const os = require("os");
+      const path = require("path");
+      const fs = require("fs");
+      const desktopPath = path.join(os.homedir(), "Desktop");
+      const contratsDir = path.join(desktopPath, "CONTRATS");
+      if (!fs.existsSync(contratsDir)) {
+        fs.mkdirSync(contratsDir, { recursive: true });
+      }
+      const fileName = `Contrat_${this.contratData.numero}_${
+        new Date().toISOString().split("T")[0]
+      }.pdf`;
+      const filePath = path.join(contratsDir, fileName);
+      const result = await ipcRenderer.invoke("save-pdf", {
+        path: filePath,
+        html: htmlContent,
+      });
+      if (result.success) {
+        alert(`✅ Contrat exporté avec succès !\n📁 ${filePath}`);
+      } else {
+        alert("Erreur lors de la génération du PDF");
+      }
+    } catch (err) {
+      alert("Erreur export PDF : " + err.message);
+    }
   }
 
   validateForm() {
-    // Validation des champs obligatoires
     const required = [
-      'entreprise-initiateur', 'entreprise-poste', 'entreprise-adresse',
-      'ref-devis', 'ref-cdc', 'projet-nom', 'client-nom', 'client-email'
+      "entreprise-initiateur",
+      "entreprise-poste",
+      "entreprise-adresse",
+      "ref-devis",
+      "ref-cdc",
+      "projet-nom",
+      "client-nom",
+      "client-email",
     ];
-
     for (const fieldId of required) {
-      const element = document.getElementById(fieldId);
-      if (!element || !element.value.trim()) {
+      const el = document.getElementById(fieldId);
+      if (!el || !el.value.trim()) {
         console.warn(`[CONTRAT] Champ obligatoire manquant: ${fieldId}`);
         return false;
       }
     }
-
     return true;
+  }
+
+  generatePreview() {
+    if (!this.validateForm()) {
+      alert("Veuillez remplir tous les champs obligatoires.");
+      return;
+    }
+    this.collectFormData();
+    const clauses = this.getSelectedClauses();
+    const pdfContent = this.generateContratHTML(this.contratData, clauses);
+    this.showPreviewModal(pdfContent);
+  }
+
+  exportPDF() {
+    if (!this.validateForm()) {
+      alert("Veuillez remplir tous les champs obligatoires.");
+      return;
+    }
+    this.collectFormData();
+    const clauses = this.getSelectedClauses();
+    const pdfContent = this.generateContratHTML(this.contratData, clauses);
+    this.downloadPDF(pdfContent);
   }
 }
 
-// Exposer la classe globalement pour le chargement dynamique
 window.ContratModule = ContratModule;
