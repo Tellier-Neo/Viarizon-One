@@ -390,10 +390,17 @@ class ContratModule {
       // Charger les clauses depuis JSON
       const files = [
         { file: "clauses_paiement.json", category: "Paiement & acompte" },
-        {
-          file: "clauses_livraison.json",
-          category: "Livraison, délai et retards",
-        },
+        { file: "clauses_livraison.json", category: "Livraison, délai et retards" },
+        { file: "clauses_maintenance.json", category: "Maintenance, garantie & support" },
+        { file: "clauses_propriete_intellectuelle.json", category: "Propriété intellectuelle & droits d’auteur" },
+        { file: "clauses_finance.json", category: "Conditions financières" },
+        { file: "clauses_propriete_legale.json", category: "Propriété intellectuelle, droits d’auteur & mentions légales" },
+        { file: "clauses_confidentialite.json", category: "Confidentialité, données clients & RGPD" },
+        { file: "clauses_resiliation.json", category: "Résiliation, annulation & sanctions" },
+        { file: "clauses_licence.json", category: "Licence d’utilisation & droits" },
+        { file: "clauses_rgpd_donnees.json", category: "Confidentialité, données personnelles & RGPD" },
+        { file: "clauses_resiliation_force_majeure.json", category: "Résiliation, force majeure & conséquences" },
+        { file: "clauses_litiges.json", category: "Litiges, médiation, juridiction & loi applicable" }
       ];
       const loadAllClauses = async () => {
         for (const { file, category } of files) {
