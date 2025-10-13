@@ -680,6 +680,98 @@ app.delete('/api/files/:ref', async (req, res) => {
   }
 });
 
+
+
+
+// ==============================
+// DELETE /api/clients/:ucId (suppression client + dépendances)
+// Sécurisé via transaction. Supprime:
+// - document_store (fichiers binaires liés au client)
+// - document_b2b / document_b2c (références documents)
+// - project (projets liés au client)
+// - info_client_b2b / info_client_b2c (fiche client)
+// Paramètres optionnels:
+//   ?dryRun=1 -> ne supprime pas, renvoie les compteurs estimés
+// ==============================
+app.delete('/api/clients/:ucId', async (req, res) => {
+  if (!dbPool) return res.status(503).json({ error: 'DB indisponible' });
+  const { ucId } = req.params;
+  const dryRun = req.query.dryRun === '1' || req.query.dryRun === 'true';
+
+  try {
+    // Déterminer l'existence et le type du client
+    const [b2bExist] = await dbPool.execute('SELECT 1 FROM info_client_b2b WHERE UC_id = ? LIMIT 1', [ucId]);
+    const [b2cExist] = await dbPool.execute('SELECT 1 FROM info_client_b2c WHERE UC_id = ? LIMIT 1', [ucId]);
+    const existsB2B = Array.isArray(b2bExist) ? b2bExist.length > 0 : b2bExist?.affectedRows > 0;
+    const existsB2C = Array.isArray(b2cExist) ? b2cExist.length > 0 : b2cExist?.affectedRows > 0;
+
+    if (!existsB2B && !existsB2C) {
+      return res.status(404).json({ error: 'Client introuvable' });
+    }
+
+    // Compteurs prévisionnels
+    const [[docStoreCnt]] = await dbPool.query('SELECT COUNT(*) as n FROM document_store WHERE UC_id = ?', [ucId]);
+    const [[docB2BCnt]] = await dbPool.query('SELECT COUNT(*) as n FROM document_b2b WHERE UC_id = ?', [ucId]);
+    const [[docB2CCnt]] = await dbPool.query('SELECT COUNT(*) as n FROM document_b2c WHERE UC_id = ?', [ucId]);
+    const [[projCnt]] = await dbPool.query('SELECT COUNT(*) as n FROM project WHERE UC_id = ?', [ucId]);
+
+    if (dryRun) {
+      return res.json({
+        dryRun: true,
+        existsB2B,
+        existsB2C,
+        toDelete: {
+          document_store: docStoreCnt?.n || 0,
+          document_b2b: docB2BCnt?.n || 0,
+          document_b2c: docB2CCnt?.n || 0,
+          project: projCnt?.n || 0,
+          clientRows: (existsB2B ? 1 : 0) + (existsB2C ? 1 : 0)
+        }
+      });
+    }
+
+    const conn = await dbPool.getConnection();
+    try {
+      await conn.beginTransaction();
+
+      const [delStore] = await conn.execute('DELETE FROM document_store WHERE UC_id = ?', [ucId]);
+      const [delDocB2B] = await conn.execute('DELETE FROM document_b2b WHERE UC_id = ?', [ucId]);
+      const [delDocB2C] = await conn.execute('DELETE FROM document_b2c WHERE UC_id = ?', [ucId]);
+      const [delProj] = await conn.execute('DELETE FROM project WHERE UC_id = ?', [ucId]);
+
+      // Supprimer la fiche client (dans les deux tables par sécurité)
+      const [delB2B] = await conn.execute('DELETE FROM info_client_b2b WHERE UC_id = ?', [ucId]);
+      const [delB2C] = await conn.execute('DELETE FROM info_client_b2c WHERE UC_id = ?', [ucId]);
+
+      await conn.commit();
+
+      return res.json({
+        success: true,
+        deleted: {
+          document_store: delStore?.affectedRows || 0,
+          document_b2b: delDocB2B?.affectedRows || 0,
+          document_b2c: delDocB2C?.affectedRows || 0,
+          project: delProj?.affectedRows || 0,
+          client_b2b: delB2B?.affectedRows || 0,
+          client_b2c: delB2C?.affectedRows || 0
+        }
+      });
+    } catch (err) {
+      try { await dbPool.query('ROLLBACK'); } catch (_) {}
+      console.error('[SERVER] ❌ Suppression client échouée:', err);
+      return res.status(500).json({ error: err.message });
+    } finally {
+      try { await dbPool.query('COMMIT'); } catch (_) {}
+    }
+  } catch (e) {
+    console.error('[SERVER] ❌ Erreur DELETE /api/clients/:ucId:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+
+
+
 // ==============================
 // POST /api/files/global (upload PDF sans client spécifique)
 // ==============================

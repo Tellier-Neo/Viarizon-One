@@ -545,7 +545,15 @@ class ClientDatabaseModule {
     const tbody = document.getElementById('clientdb-tbody'); if (!tbody) return;
     tbody.innerHTML = this.state.filtered.map(c => {
       const badge = c.isClient ? '<span class="status-badge status-client">Client</span>' : '<span class="status-badge status-prospect">Prospect</span>';
-      return `<tr data-ucid="${c.UC_id}"><td>${c.nom}${c.prenom?' '+c.prenom:''}</td><td>${c.type}</td><td>${badge}</td><td>${c.mail||'-'}</td><td>${c.telephone||'-'}</td><td>${c.UC_id}</td></tr>`;
+      return `<tr data-ucid="${c.UC_id}">
+                <td>${c.nom}${c.prenom ? ' ' + c.prenom : ''}</td>
+                <td>${c.type}</td>
+                <td>${badge}</td>
+                <td>${c.mail || '-'}</td>
+                <td>${c.telephone || '-'}</td>
+                <td>${c.UC_id}</td>
+                <td><button class="btn danger" onclick="window.clientDatabaseModule.deleteClient('${c.UC_id}')">SUPPRIMER</button></td>
+              </tr>`;
     }).join('');
     this.renderMessage();
   }
@@ -1224,6 +1232,18 @@ class ClientDatabaseModule {
     } catch (e) { alert(e.message); }
   }
 
+  async deleteClient(ucid) {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) return;
+    try {
+      const res = await fetch(this.apiBase() + `/api/clients/${ucid}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Erreur lors de la suppression du client');
+      alert('Client supprimé avec succès');
+      await this.loadClients();
+    } catch (e) {
+      alert(`Erreur: ${e.message}`);
+    }
+  }
+
   // =============== PROFILE VIEW =================
   async openProfile(ucId) {
     if (!this.apiBase()) return;
@@ -1330,7 +1350,7 @@ class ClientDatabaseModule {
         </div>
       </div>
     `;
-    document.getElementById('back-list').addEventListener('click', ()=> { this.state.view='list'; this.renderListLayout(); this.applyFilters(); });
+    document.getElementById('back-list').addEventListener('click', ()=> { this.state.view='list'; this.renderListLayout(); this.loadClients(); });
     this.renderActiveTab();
   }
 
@@ -1352,6 +1372,7 @@ class ClientDatabaseModule {
               ${this.state.editMode ? 
                 `<input type="text" id="edit-nom" value="${client.nom || ''}" class="edit-field" required />` :
                 `<value>${client.nom}</value>`
+             
               }
             </div>
             

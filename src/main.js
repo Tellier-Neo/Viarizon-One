@@ -10,11 +10,11 @@ let mainWindow;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1200,
+    height: 800,
     fullscreen: true,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, 'assets/logo.png'),
+    icon: path.resolve(__dirname, 'assets/logo.ico'), // Chemin absolu pour compatibilité
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false
