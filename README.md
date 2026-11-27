@@ -1,94 +1,122 @@
-# Viarizon One — Northstar27.1
+# Viarizon One
 
-Version 27.1 de Viarizon One, nom de build Northstar27.1. Application de bureau de gestion de la relation client, développée avec Electron, HTML, CSS, JavaScript et Express. Elle regroupe la gestion des clients, projets et documents, ainsi que des outils de création de devis, factures, contrats et cahiers des charges.
+![Viarizon One](src/assets/Viarizon%20One-Photoroom.png)
 
-## Démarrage
+**Viarizon One** is a Windows desktop CRM for managing customers, prospects, projects, commercial documents, and follow-up in one place. It is built with Electron, JavaScript, Express, and interchangeable data stores.
 
-Prérequis : Node.js et npm.
+| | |
+| --- | --- |
+| Product version | 27.1 |
+| Build name | Northstar27.1 |
+| Platform | Windows x64 (portable build) |
+| Data stores | JSON, SQLite, MySQL / MariaDB |
+
+## Features
+
+- Customer and prospect records for B2B and B2C, including multiple contacts and addresses.
+- Configurable sales pipeline, activities, tasks, deadlines, and a dashboard for upcoming and overdue work.
+- Project tracking with customer links, status, dates, budget, and document references.
+- Quote, invoice, contract, and specification document creators, with PDF preview and export.
+- CRM drafts, document numbering, invoice payment tracking, and credit-note drafts based on issued invoices.
+- Shared product and service catalog, reusable contract-clause library, and company profile settings.
+- Search, server-side filtering and pagination, CSV import preview/export, PDF file storage, and archival/restore workflows.
+- Light and dark themes, compact or comfortable density, and user-level preferences.
+
+## Download
+
+The portable Windows build is produced as `Viarizon-One-Portable.exe` in `portable/`. To create it locally, follow the build instructions below. GitHub Actions also runs the test suite and Windows packaging workflow for pushes and pull requests.
+
+## Requirements
+
+- Windows 10 or later (x64)
+- Node.js and npm for development or local packaging
+
+## Getting started
 
 ```bash
+git clone https://github.com/Tellier-Neo/Viarizon-Suite-ITN.git
+cd Viarizon-Suite-ITN
 npm install
 npm start
 ```
 
-Le serveur Express local démarre avec l'application. Au premier lancement, les données sont enregistrées dans un fichier JSON du dossier utilisateur de l'application. Le moteur peut être changé dans **Paramètres de stockage**.
+The application starts with a local JSON profile by default. Choose or change the active data store from **Settings → Data storage**.
 
-Pour créer le paquet Windows portable :
+### Build the portable Windows app
 
 ```bash
 npm run build
 ```
 
-Les fichiers de sortie sont générés dans `portable/`.
+The portable executable is written to `portable/Viarizon-One-Portable.exe`. The Windows icon and product branding are configured in `package.json` and `src/assets/`.
 
-Les préférences d’affichage (thème clair/sombre, densité et plein écran) sont conservées dans `app-preferences.json`, dans le dossier utilisateur Electron (`app.getPath('userData')`). Le profil d’entreprise, les paramètres documentaires et la bibliothèque personnalisable des clauses sont conservés dans le stockage CRM actif afin d’être partagés par les postes qui utilisent la même base. Le profil de stockage est conservé séparément dans `storage-profile.json` au même emplacement.
+### Run the automated checks
 
-## Stockage
-
-Les moteurs proposés sont :
-
-- **JSON** : fichier local, prévu pour une utilisation sur un poste.
-- **SQLite** : base locale, prévue pour une utilisation sur un poste.
-- **MySQL / MariaDB** : base locale ou distante. Les connexions distantes doivent utiliser TLS.
-
-Les migrations versionnées créent le schéma CRM lors de l'initialisation d'une base SQL; l'interface demande confirmation avant cette opération. Les identifiants MySQL enregistrés sont protégés avec le stockage sécurisé fourni par Electron/Windows. Les anciennes variables `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_PORT` et `MYSQL_SSL` peuvent servir à une configuration initiale.
-
-Le transfert de moteur copie puis vérifie les données et conserve le stockage source. L'import d'une sauvegarde est limité à un profil vide. Les sauvegardes JSON contiennent les données CRM et les fichiers PDF et doivent être protégées comme des données confidentielles. Le stockage JSON et SQLite ne convient pas à plusieurs postes écrivant simultanément dans un dossier synchronisé.
-
-Le serveur local écoute uniquement sur `127.0.0.1` et utilise un port éphémère. L'API est protégée par un jeton généré à chaque lancement.
-
-## Parcours CRM
-
-La liste des clients propose une recherche et des filtres côté serveur, une pagination, ainsi que l'import CSV avec aperçu des erreurs et des doublons et l'export CSV. Les valeurs exportées sont neutralisées contre l'interprétation de formules par les tableurs. Les étapes du pipeline sont configurables dans les paramètres; une étape active en cours, gagnée et perdue est nécessaire.
-
-Depuis un profil client, les contacts, adresses, tâches, activités, projets, fichiers PDF et brouillons documentaires sont enregistrés dans le moteur choisi. Les brouillons comportent des lignes tarifaires et sont protégés par une version pour éviter d'écraser une modification concurrente. Les documents peuvent être émis avec une numérotation centrale configurable et recevoir des paiements partiels; leur émission les rend immuables. Une facture émise peut produire un brouillon d'avoir qui reprend ses lignes. Les générateurs autonomes de devis, factures, contrats et cahiers des charges peuvent enregistrer un brouillon CRM lié à un client/projet ou archiver le PDF exporté dans le dossier choisi. Les projets conservent les références devis, contrat et document technique associées.
-
-Le catalogue partagé des produits et prestations est administré dans les paramètres, peut être importé/exporté en JSON et alimente les formulaires de devis et facture. Les numéros réservés par les générateurs et ceux attribués lors de l'émission CRM utilisent le même registre afin d'éviter les doublons.
-
-La page d'accueil présente le nombre de clients convertis et de prospects, les projets en cours, les tâches ouvertes ou échues, les factures échues et les brouillons, avec les tâches à suivre.
-
-## Architecture
-
-```text
-.
-├── README.md
-├── package.json
-├── package-lock.json
-├── .gitignore
-└── src/
-    ├── main.js                 # Fenêtre Electron, IPC et export PDF
-    ├── server.js               # API Express locale et gestion du stockage
-    ├── storage/                # Schémas, migrations et adaptateurs JSON/SQLite/MySQL
-    ├── preload.js              # API IPC limitée exposée à l'interface
-    ├── storage-settings.js     # Configuration et portabilité du stockage
-    ├── main.html               # Interface et navigation principale
-    ├── page-main.js            # Navigation et chargement des modules
-    ├── dashboard.css            # Styles du tableau de bord
-    ├── common.css              # Styles partagés
-    ├── clientdatabase.js       # Clients, projets, documents et fichiers
-    ├── devis.js                # Création et export de devis
-    ├── devis.css               # Styles du module de devis
-    ├── facture.js              # Création et export de factures
-    ├── facture.css             # Styles du module de facturation
-    ├── contrats.js             # Contrats et sélection de clauses
-    └── cahiercharges.js        # Cahiers des charges et export
+```bash
+npm test
 ```
 
-### Composants
+## Data storage
 
-- `src/main.js` crée la fenêtre Electron, démarre le serveur, protège les identifiants de base et traite les demandes de génération PDF et de sauvegarde.
-- `src/main.html` fournit la structure de l'application et charge les modules d'interface.
-- `src/page-main.js` relie la navigation aux différents outils.
-- `src/clientdatabase.js` gère les clients, projets, contacts, adresses, pipeline commercial, activités, tâches, brouillons, fichiers PDF et import/export CSV.
-- `src/devis.js`, `src/facture.js`, `src/contrats.js` et `src/cahiercharges.js` contiennent les outils de création de documents.
-- Les clauses ne sont pas préchargées. Les utilisateurs peuvent créer leur bibliothèque depuis Paramètres, choisir des catégories libres et importer des clauses JSON. Ces textes ne constituent pas un avis juridique.
-- `src/server.js` expose l'API CRM locale; les adaptateurs de `src/storage/` fournissent les moteurs de stockage.
-- Les fichiers CSS dédiés définissent la présentation des modules; `common.css` et `dashboard.css` couvrent des styles partagés.
+| Engine | Intended use | Notes |
+| --- | --- | --- |
+| JSON | Single computer | Atomic file writes and locking; not intended for concurrent multi-computer writes. |
+| SQLite | Single computer | Local relational database with versioned schema migrations. |
+| MySQL / MariaDB | Shared or business database | Remote connections require TLS. Use a least-privilege database account. |
 
-## Remarques
+Storage configuration, connection testing, data transfer, backup export, and restore are available in the application settings. A transfer copies and validates data without automatically deleting the source. Backups can include personal customer data and stored PDFs; protect them accordingly. Do not use a synchronized folder as a multi-writer database for JSON or SQLite.
 
-- L'application ne comporte pas de compte utilisateur ni de système de connexion. Les identifiants MySQL configurés par environnement servent uniquement à accéder à la base de données.
-- Les modèles de documents sont génériques. Vérifiez et complétez les informations et mentions requises selon le contexte avant d'utiliser un document.
-- `npm test` exécute les tests Node.js portant sur les adaptateurs, l'API, les fichiers PDF et le transfert JSON/SQLite.
-- Le workflow `.github/workflows/ci.yml` exécute les tests et le paquet portable Windows sur chaque push et pull request.
-- La compatibilité avec des serveurs MySQL/MariaDB distants doit encore être validée sur les versions et configurations réellement utilisées. Les documents générés nécessitent une revue juridique et fiscale professionnelle avant un usage réglementé.
+The local Express API binds to `127.0.0.1` on an ephemeral port and requires a per-launch token. MySQL credentials configured through the Windows application are protected using Electron's secure storage where available.
+
+### User data and shared settings
+
+Appearance preferences are stored in the Electron user-data directory. The active storage profile is kept separately there. Company profile, document preferences, numbering, catalog entries, and the contract-clause library are stored in the selected CRM database so that installations using the same database can share them.
+
+## Documents and numbering
+
+The document generators can reserve numbers from a central registry that is also used when CRM drafts are issued. Available formats include sequential, calendar-based, fiscal-year, random, and manual numbering, with optional prefixes. Generated drafts can be saved to a customer and optionally linked to a project; exported PDFs can also be archived in the CRM.
+
+Invoices support partial and full payment records. An issued invoice can be used to create a credit-note draft with its original lines. Issued documents are locked against editing.
+
+Document templates are generic and configurable. Review the fields, taxes, and required wording for each use case. The application does not certify legal, tax, or electronic-invoicing compliance.
+
+## Project structure
+
+```text
+src/
+├── assets/              # Application PNG and Windows icon
+├── storage/             # JSON, SQLite, and MySQL/MariaDB adapters and schema
+├── main.js              # Electron main process, windows, and PDF handling
+├── preload.js           # Restricted renderer-to-main API
+├── server.js            # Authenticated local CRM API
+├── main.html             # Application shell and navigation
+├── page-main.js          # Module routing and dashboard
+├── clientdatabase.js     # Customers, projects, drafts, files, and CRM views
+├── storage-settings.js   # Preferences, storage, catalog, and shared clauses
+├── devis.js              # Quote creator
+├── facture.js            # Invoice creator
+├── contrats.js           # Contract creator
+└── cahiercharges.js      # Specification document creator
+```
+
+## Security and privacy
+
+- Viarizon One does not provide application user accounts or per-person roles. Shared database access follows the configured database account's permissions.
+- Keep database credentials, backups, customer records, and exported PDFs in protected locations.
+- The application API is intended for local use and should not be exposed to a network.
+- The repository's generic contract clauses and document templates are editable starting points, not legal advice.
+
+## Known limitations
+
+- The primary release target is Windows x64. Other operating systems are not release acceptance targets.
+- MySQL / MariaDB compatibility should be validated against the actual server version and deployment configuration.
+- Legal and tax wording, retention policies, privacy notices, and regulated invoicing requirements require review by qualified professionals for the intended jurisdiction.
+- Code signing requires the publisher's own certificate and is not included in the build configuration.
+
+## Contributing
+
+Changes should preserve the storage-adapter contract and include automated coverage for API or persistence behavior. Run `npm test` before submitting a pull request. The CI workflow runs tests and builds the Windows portable application.
+
+## License
+
+No open-source license has been selected yet. Unless a license is added to this repository, all rights remain with the copyright holder.

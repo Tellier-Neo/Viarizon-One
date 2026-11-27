@@ -232,6 +232,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    icon: path.join(__dirname, 'assets', 'Viarizon-One-Photoroom.ico'),
     fullscreen: applicationPreferences?.appearance?.startFullscreen !== false,
     autoHideMenuBar: true,
     webPreferences: {

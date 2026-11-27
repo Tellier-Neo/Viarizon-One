@@ -21,8 +21,8 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "com.crm.desktop",
-    "productName": "CRM Desktop",
+    "appId": "com.viarizon.one",
+    "productName": "Viarizon One",
     "directories": {
       "output": "portable"
     },
@@ -31,10 +31,11 @@
       "node_modules/**/*"
     ],
     "win": {
+      "icon": "src/assets/Viarizon-One-Photoroom.ico",
       "target": "portable"
     },
     "portable": {
-      "artifactName": "CRM-Desktop-Portable.exe"
+      "artifactName": "Viarizon-One-Portable.exe"
     }
   }
 }

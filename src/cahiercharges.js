@@ -282,13 +282,15 @@ class CahierChargesManager {
         @media (max-width:520px){ .section-number,.section-name{width:100%; text-align:left;} .cdc-actions{flex-wrap:wrap;} .cdc-container{padding:26px 22px;} }
       </style>
       <div class="cdc-container">
-        <div class="cdc-header">
-          <div class="header-left">
-            <div class="document-type">CAHIER DES CHARGES</div>
-            <div class="document-subtitle">Spécifications Techniques et Fonctionnelles</div>
+        <div class="cdc-header devis-header">
+          <div class="cdc-heading">
+            <h1>Créateur de cahier des charges</h1>
+            <div class="devis-info cdc-info">
+              <span><strong>N° Cahier des charges :</strong> ${this.escapeHTML(this.projectData.numero || 'à attribuer')}</span>
+              <span><strong>Date :</strong> ${this.escapeHTML(this.projectData.date)}</span>
+            </div>
           </div>
-          <div class="header-right">
-            <div class="document-number">N° ${this.escapeHTML(this.projectData.numero)}</div>
+          <div class="cdc-header-actions">
             <div class="cdc-actions">
               <button id="cdc-save-draft" class="btn-admin">Enregistrer brouillon CRM</button>
               <button id="cdc-preview" class="btn-admin preview">Aperçu</button>
@@ -795,9 +797,9 @@ class CahierChargesManager {
     try {
       this.projectData.numero = await window.crmPreferences.nextDocumentNumber("specification", new Date());
       const numberInput = document.getElementById("project-numero");
-      const numberDisplay = document.querySelector(".document-number");
+      const numberDisplay = document.querySelector(".cdc-info span:first-child");
       if (numberInput) numberInput.value = this.projectData.numero;
-      if (numberDisplay) numberDisplay.textContent = `N° ${this.projectData.numero}`;
+      if (numberDisplay) numberDisplay.innerHTML = `<strong>N° Cahier des charges :</strong> ${this.escapeHTML(this.projectData.numero)}`;
       return true;
     } catch (error) {
       alert(error.message || "Impossible de réserver un numéro.");
