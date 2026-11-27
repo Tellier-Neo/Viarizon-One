@@ -88,7 +88,7 @@
     "categorie": "litiges_mediation_juridiction_loi",
     "type": "clause",
     "nom": "Preuve et communication électronique (B2C)",
-    "texte": "Conformément à l’article 1366 du Code civil, toute validation électronique vaut accord et signature, sauf preuve contraire."
+    "texte": "Les échanges et validations transmis par voie électronique peuvent être utilisés comme moyens de preuve selon les règles applicables."
   },
   {
     "id": "litiges-preuve-communication-electronique-anti",

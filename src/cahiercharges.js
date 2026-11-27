@@ -1,15 +1,8 @@
 class CahierChargesManager {
   // Utility escapes
   escapeHTML(str){
-    if(!str) return '';
-    return str.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-  }
-
-  getLogoBase64(){
-    if(this._logo) return this._logo;
-    let b='';
-    try{ if(window.require){ const fs=require('fs'); const path=require('path'); const p=path.join(process.cwd(),'src','assets','logo.png'); if(fs.existsSync(p)){ b='data:image/png;base64,'+fs.readFileSync(p).toString('base64'); } } }catch(e){ console.warn('[CDC] Logo manquant'); }
-    this._logo=b; return b;
+    if(str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
   }
 
   renderValidationBlock(section){
@@ -36,7 +29,6 @@ class CahierChargesManager {
   }
 
   buildPDFDocument(){
-    const logo=this.getLogoBase64();
     // Chunk requirements per 6 lines for better readability
     const chunk=(arr,size)=>{const o=[];for(let i=0;i<arr.length;i+=size)o.push(arr.slice(i,i+size));return o;};
 
@@ -54,7 +46,7 @@ class CahierChargesManager {
       <div class="sommaire-block">
         <h2 class="sommaire-title">Sommaire</h2>
         <div class="sommaire-content">
-          ${tocEntries.map(entry => `<div class="sommaire-line">${entry}</div>`).join('')}
+          ${tocEntries.map(entry => `<div class="sommaire-line">${this.escapeHTML(entry)}</div>`).join('')}
         </div>
       </div>
     `;
@@ -69,14 +61,14 @@ class CahierChargesManager {
     pages.push(`
       <div class="page">
         <header class="page-header">
-          <div class="head-left"><img src="${logo}" class="logo"><div class="brand">Blume Horizon</div></div>
-          <div class="doc-ref"><div class="doc-type">CAHIER DES CHARGES</div><div class="doc-num">${this.projectData.numero}</div></div>
+          <div class="head-left"><div class="brand">Cahier des charges</div></div>
+          <div class="doc-ref"><div class="doc-type">CAHIER DES CHARGES</div><div class="doc-num">${this.escapeHTML(this.projectData.numero)}</div></div>
         </header>
         <main class="content">
           <div class="project-meta">
             <div><strong>Projet:</strong> ${this.escapeHTML(this.projectData.nom||'')}</div>
             <div><strong>Client:</strong> ${this.escapeHTML(this.projectData.client||'')}</div>
-            <div><strong>Date:</strong> ${this.projectData.date}</div>
+            <div><strong>Date:</strong> ${this.escapeHTML(this.projectData.date)}</div>
           </div>
           ${sommaire}
           <h2 class="sec-title">Sections Administratives</h2>
@@ -93,7 +85,7 @@ class CahierChargesManager {
         pages.push(`
         <div class="page">
           <header class="page-header">
-            <div class="head-left"><img src="${logo}" class="logo"><div class="brand-sm">CDC</div></div>
+            <div class="head-left"><div class="brand-sm">Cahier des charges</div></div>
             <div class="doc-ref small">Section technique</div>
           </header>
           <main class="content">
@@ -110,7 +102,7 @@ class CahierChargesManager {
     pages.push(`
       <div class="page">
         <header class="page-header">
-          <div class="head-left"><img src="${logo}" class="logo"><div class="brand-sm">CDC</div></div>
+          <div class="head-left"><div class="brand-sm">Cahier des charges</div></div>
           <div class="doc-ref small">Signatures</div>
         </header>
         <main class="content">
@@ -128,11 +120,11 @@ class CahierChargesManager {
             </div>
           </div>
           <div class="legal">
-            <p><strong>Nature du document:</strong> Ce cahier des charges n'est pas contractuel mais constitue un engagement du client à approuver le projet final dans une forme correspondant le plus fidèlement possible aux spécifications décrites.</p>
-            <p><strong>Validation définitive:</strong> Une fois signé, ce cahier des charges n'est pas révisable, sauf demande exceptionnelle entraînant une surfacturation et un retard de livraison.</p>
-            <p><strong>Objectif:</strong> Ce document vise à éviter les retards de travail en définissant clairement les attentes et spécifications du projet.</p>
-            <p><strong>Confidentialité:</strong> Ce document est strictement confidentiel et destiné à l'usage exclusif des parties signataires.</p>
-            <p><strong>Droits:</strong> Blume Horizon - Tous droits réservés.</p>
+            <p><strong>Nature du document :</strong> Ce document rassemble les besoins, les objectifs et les critères d'acceptation définis pour le projet.</p>
+            <p><strong>Validation :</strong> Les modalités de validation, de modification et de livraison sont à définir entre les parties.</p>
+            <p><strong>Objectif :</strong> Décrire les attentes et les spécifications du projet afin de faciliter sa réalisation.</p>
+            <p><strong>Confidentialité :</strong> Les règles de confidentialité applicables sont à convenir entre les parties.</p>
+            <p><strong>Droits :</strong> Les droits relatifs aux éléments fournis ou réalisés sont à définir dans les documents contractuels concernés.</p>
           </div>
         </main>
       </div>`);
@@ -143,7 +135,7 @@ class CahierChargesManager {
       *{box-sizing:border-box;} body{margin:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#1f2937;background:#f8fafc;line-height:1.6;} .page{width:210mm;min-height:297mm;margin:0 auto 16mm;background:#fff;position:relative;padding:20mm 20mm 24mm;display:flex;flex-direction:column;border:1px solid #e2e8f0;box-shadow:0 6px 16px rgba(0,0,0,.1);border-radius:2px;} .page:last-child{margin-bottom:0;} header.page-header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f4c81;padding-bottom:12px;margin-bottom:24px;} .logo{height:55px;width:auto;object-fit:contain;} .brand{font-size:22px;font-weight:700;color:#0f4c81;letter-spacing:.3px;} .brand-sm{font-size:18px;font-weight:600;color:#0f4c81;} .doc-ref{text-align:right;font-size:13px;font-weight:600;color:#0f4c81;} .doc-ref.small{font-size:12px;} .doc-type{font-size:14px;letter-spacing:.5px;} .doc-num{font-size:12px;margin-top:6px;padding:6px 10px;border:1px solid #0f4c81;border-radius:6px;display:inline-block;background:#f0f7ff;} main.content{flex:1;display:block;} h2.sec-title{font-size:20px;margin:0 0 18px;color:#0f4c81;letter-spacing:.3px;font-weight:700;border-left:4px solid #0f4c81;padding-left:12px;} h2.sec-title .part{font-size:13px;color:#374151;font-weight:500;} .project-meta{background:linear-gradient(135deg,#eef6fb 0%,#f0f7ff 100%);border:1px solid #c5d9e6;padding:16px 18px;border-radius:10px;font-size:14px;line-height:1.6;margin-bottom:26px;box-shadow:0 2px 4px rgba(15,76,129,.08);} .sommaire-block{background:#f8fafc;border:1px solid #e2e8f0;padding:18px 20px;border-radius:10px;margin-bottom:26px;} .sommaire-title{font-size:18px;color:#0f4c81;margin:0 0 14px;font-weight:700;border-bottom:2px solid #0f4c81;padding-bottom:8px;} .sommaire-content{} .sommaire-line{padding:4px 0;font-size:13px;color:#374151;border-bottom:1px dotted #e2e8f0;} .sommaire-line:last-child{border-bottom:none;} .section-block{margin-bottom:28px;padding:16px 0;} .section-block h3{margin:0 0 10px;font-size:16px;color:#0f4c81;border-left:3px solid #0f4c81;padding-left:10px;font-weight:600;} .section-text{font-size:14px;line-height:1.65;color:#374151;padding-left:13px;} table.req-table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:13px;box-shadow:0 2px 4px rgba(0,0,0,.05);border-radius:8px;overflow:hidden;} table.req-table th{background:#0f4c81;color:#fff;padding:12px 10px;text-align:left;font-weight:600;font-size:12px;letter-spacing:.3px;} table.req-table td{border:1px solid #dce5ec;padding:10px;vertical-align:top;} table.req-table tbody tr:nth-child(even) td{background:#f8fafc;} table.req-table tbody tr:hover td{background:#f0f7ff;} .section-desc{font-size:13px;font-style:italic;margin:0 0 14px;color:#4b5563;padding:8px 12px;background:#f8fafc;border-radius:6px;border-left:3px solid #94a3b8;} .block-validation{margin-top:22px;border:2px solid #d8e2ea;border-radius:12px;padding:18px 20px;background:linear-gradient(135deg,#f5f9fc 0%,#eef6fb 100%);box-shadow:0 4px 8px rgba(15,76,129,.1);} .block-validation .val-title{font-size:14px;font-weight:700;color:#0f4c81;margin:0 0 12px;text-transform:uppercase;letter-spacing:.5px;} .val-table{width:100%;border-collapse:collapse;font-size:12px;} .val-table th,.val-table td{border:1px solid #d8e2ea;padding:10px;vertical-align:top;} .val-table th{background:#eef4f8;text-align:left;font-weight:700;color:#0f4c81;} .val-table .checks{white-space:nowrap;font-weight:600;} .sig{height:80px;background:#fff;border-radius:4px;} .comment{height:80px;background:#fff;border-radius:4px;} .signatures-wrapper{display:flex;gap:32px;margin:16px 0 32px;} .sig-block{flex:1;background:linear-gradient(135deg,#f5f9fc 0%,#eef6fb 100%);border:2px solid #d8e2ea;padding:20px;border-radius:12px;text-align:center;box-shadow:0 4px 8px rgba(15,76,129,.1);} .sig-block h4{margin:0 0 12px;color:#0f4c81;font-size:15px;font-weight:700;} .sig-box{height:100px;border:3px dashed #0f4c81;border-radius:10px;background:#fff;} .sig-note{font-size:12px;color:#4b5563;margin:10px 0 0;font-weight:500;} .legal{font-size:12px;line-height:1.7;color:#374151;border-top:3px solid #0f4c81;padding-top:18px;background:#f8fafc;padding:18px;border-radius:8px;} .legal p{margin-bottom:12px;} .legal strong{color:#0f4c81;} @media print{ body{background:#fff;} .page{margin:0;background:#fff;box-shadow:none;border:none;} }
     `;
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CDC ${this.projectData.numero}</title><style>${css}</style></head><body>${pages.join('')}</body></html>`;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CDC ${this.escapeHTML(this.projectData.numero)}</title><style>${css}</style></head><body>${pages.join('')}</body></html>`;
     return html;
   }
   constructor() {
@@ -182,7 +174,7 @@ class CahierChargesManager {
       nom: "",
       numero: this.generateNumero(),
       client: "",
-      date: new Date().toLocaleDateString("fr-FR"),
+      date: new Date().toLocaleDateString(window.crmPreferences.locale()),
     };
     this.init();
   }
@@ -200,6 +192,7 @@ class CahierChargesManager {
   init() {
     this.renderInterface();
     this.bindEvents();
+    window.crmDocumentAssociation.loadClients();
   }
 
   renderInterface() {
@@ -237,7 +230,6 @@ class CahierChargesManager {
         .cdc-sections-group { border:1px solid #d9e2e7; border-radius:10px; background:#ffffff; overflow:hidden; }
         .section-group-header { display:flex; align-items:center; gap:14px; padding:16px 22px; position:relative; }
         .section-group-header h2 { margin:0; font-size:0.95rem; font-weight:700; letter-spacing:.5px; }
-        .section-icon { font-size:1.05rem; }
   .section-badge { font-size:0.6rem; font-weight:700; letter-spacing:1px; padding:6px 12px 5px; border-radius:40px; text-transform:uppercase; }
         /* Couleurs contextuelles pastel */
         .admin-section { background:linear-gradient(135deg,#e3f5eb 0%, #ffffff 120px); border-left:6px solid #1c7047; }
@@ -306,10 +298,10 @@ class CahierChargesManager {
             <div class="document-subtitle">Spécifications Techniques et Fonctionnelles</div>
           </div>
           <div class="header-right">
-            <div class="document-number">N° ${this.projectData.numero}</div>
+            <div class="document-number">N° ${this.escapeHTML(this.projectData.numero)}</div>
             <div class="cdc-actions">
-              <button id="cdc-preview" class="btn-admin preview">� Aperçu</button>
-              <button id="cdc-export" class="btn-admin export">📄 Export PDF</button>
+              <button id="cdc-preview" class="btn-admin preview">Aperçu</button>
+              <button id="cdc-export" class="btn-admin export">Exporter en PDF</button>
             </div>
           </div>
         </div>
@@ -326,7 +318,7 @@ class CahierChargesManager {
                 </div>
                 <div class="meta-field">
                   <label>Numéro CDC</label>
-                  <input type="text" id="project-numero" value="${this.projectData.numero}" readonly>
+                  <input type="text" id="project-numero" value="${this.escapeHTML(this.projectData.numero)}" readonly>
                 </div>
               </div>
               <div class="meta-row">
@@ -336,15 +328,16 @@ class CahierChargesManager {
                 </div>
                 <div class="meta-field">
                   <label>Date</label>
-                  <input type="text" id="project-date" value="${this.projectData.date}" readonly>
+                  <input type="text" id="project-date" value="${this.escapeHTML(this.projectData.date)}" readonly>
                 </div>
               </div>
             </div>
 
+            ${window.crmDocumentAssociation.pickerMarkup()}
+
             <!-- Sections administratives (VERT) -->
             <div class="cdc-sections-group admin-section">
               <div class="section-group-header admin-header">
-                <span class="section-icon">🏛️</span>
                 <h2>SECTIONS ADMINISTRATIVES</h2>
                 <span class="section-badge admin-badge">OBLIGATOIRE</span>
               </div>
@@ -354,7 +347,6 @@ class CahierChargesManager {
             <!-- Sections techniques (JAUNE) -->
             <div class="cdc-sections-group tech-section">
               <div class="section-group-header tech-header">
-                <span class="section-icon">⚙️</span>
                 <h2>SECTIONS TECHNIQUES</h2>
                 <button id="add-section" class="btn-admin add-tech">+ Ajouter Spécification</button>
               </div>
@@ -364,12 +356,11 @@ class CahierChargesManager {
             <!-- Section juridique (GRIS) -->
             <div class="cdc-sections-group legal-section">
               <div class="section-group-header legal-header">
-                <span class="section-icon">⚖️</span>
                 <h2>SECTION JURIDIQUE</h2>
                 <span class="section-badge legal-badge">STANDARD</span>
               </div>
               <div class="legal-placeholder">
-                <p>📋 Conditions générales et clauses contractuelles standard</p>
+                <p>Conditions générales et clauses contractuelles standard</p>
                 <small>Cette section sera automatiquement générée lors de l'export final</small>
               </div>
             </div>
@@ -395,8 +386,8 @@ class CahierChargesManager {
       <div class="section-card section-statique" data-type="statique" data-index="${index}">
         <div class="section-header">
           <div class="section-title">
-            <span class="section-number-display">${section.numero}</span>
-            <span class="section-name-display">${section.titre}</span>
+            <span class="section-number-display">${this.escapeHTML(section.numero)}</span>
+            <span class="section-name-display">${this.escapeHTML(section.titre)}</span>
             <span class="section-static-badge">Obligatoire</span>
           </div>
         </div>
@@ -405,7 +396,7 @@ class CahierChargesManager {
           <div class="text-content-field">
             <label>Contenu de la section</label>
             <textarea class="section-text-content" placeholder="Rédigez le contenu de cette section..." data-section-type="statique" data-section-index="${index}">${
-          section.contenu
+          this.escapeHTML(section.contenu)
         }</textarea>
           </div>
         </div>
@@ -424,16 +415,16 @@ class CahierChargesManager {
         <div class="section-header">
           <div class="section-title">
             <input type="text" class="section-number" value="${
-              section.numero
+              this.escapeHTML(section.numero)
             }" placeholder="5" data-section-type="dynamique" data-section-index="${index}" data-field-type="numero">
             <input type="text" class="section-name" value="${
-              section.titre
+              this.escapeHTML(section.titre)
             }" placeholder="Titre de la section" data-section-type="dynamique" data-section-index="${index}" data-field-type="titre">
             <span class="section-dynamic-badge">Personnalisée</span>
           </div>
           <div class="section-actions">
-            <button class="btn outline small duplicate-section-btn" data-section-index="${index}">📋</button>
-            <button class="btn outline small remove-section-btn" data-section-index="${index}">🗑️</button>
+            <button class="btn outline small duplicate-section-btn" data-section-index="${index}"></button>
+            <button class="btn outline small remove-section-btn" data-section-index="${index}"></button>
           </div>
         </div>
         
@@ -441,7 +432,7 @@ class CahierChargesManager {
           <div class="description-field">
             <label>Description</label>
             <textarea class="section-description" placeholder="Description de cette section..." data-section-type="dynamique" data-section-index="${index}">${
-          section.description
+          this.escapeHTML(section.description)
         }</textarea>
           </div>
 
@@ -462,10 +453,10 @@ class CahierChargesManager {
                     (req, reqIndex) => `
                   <tr>
                     <td><input type="text" value="${
-                      req.demande
+                      this.escapeHTML(req.demande)
                     }" data-field="demande" data-req="${reqIndex}" data-section-type="dynamique" data-section-index="${index}"></td>
                     <td><input type="text" value="${
-                      req.critere
+                      this.escapeHTML(req.critere)
                     }" data-field="critere" data-req="${reqIndex}" data-section-type="dynamique" data-section-index="${index}"></td>
                     <td>
                       <select data-field="accepte" data-req="${reqIndex}" data-section-type="dynamique" data-section-index="${index}">
@@ -481,14 +472,14 @@ class CahierChargesManager {
                         }>Conditionnel</option>
                       </select>
                     </td>
-                    <td><button class="btn outline small remove-req-btn" data-section-type="dynamique" data-section-index="${index}" data-req-index="${reqIndex}">✕</button></td>
+                    <td><button class="btn outline small remove-req-btn" data-section-type="dynamique" data-section-index="${index}" data-req-index="${reqIndex}">Supprimer</button></td>
                   </tr>
                 `
                   )
                   .join("")}
               </tbody>
             </table>
-            <button class="btn outline small add-req-btn" data-section-type="dynamique" data-section-index="${index}">+ Ajouter une ligne</button>
+            <button class="btn outline small add-req-btn" data-section-type="dynamique" data-section-index="${index}">Ajouter une ligne</button>
           </div>
 
           <div class="section-validation">
@@ -821,13 +812,21 @@ class CahierChargesManager {
         <html>
         <head>
           <meta charset="UTF-8">
-          <title>Aperçu - Cahier des Charges ${this.projectData.numero}</title>
-          <style>${this.getPDFStyles()}</style>
+          <title>Aperçu - Cahier des Charges ${this.escapeHTML(this.projectData.numero)}</title>
+          <style>
+            ${this.getPDFStyles()}
+            .popup-controls { position:fixed; top:12px; right:12px; z-index:1000; display:flex; gap:8px; padding:8px; border:1px solid #dce2e9; border-radius:8px; background:#fff; box-shadow:0 4px 14px rgba(20,32,48,.12); }
+            .popup-controls button { min-height:34px; padding:7px 12px; border:1px solid #3569a8; border-radius:6px; background:#3569a8; color:#fff; font:600 12px "Segoe UI",Arial,sans-serif; cursor:pointer; }
+            .popup-controls button:hover { background:#28598f; border-color:#28598f; }
+            .popup-controls .popup-secondary { border-color:#dce2e9; background:#f8fafc; color:#344252; }
+            .popup-controls .popup-secondary:hover { background:#eef2f6; border-color:#cbd5e1; }
+            @media print { .popup-controls { display:none !important; } }
+          </style>
         </head>
         <body>
-          <div class="popup-controls" style="position: fixed; top: 10px; right: 10px; z-index: 1000; background: white; padding: 10px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.2);">
-            <button onclick="window.print()" style="margin-right: 10px; padding: 8px 16px; background: #f59e0b; color: white; border: none; border-radius: 4px; cursor: pointer;">🖨️ Imprimer</button>
-            <button onclick="window.close()" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">✕ Fermer</button>
+          <div class="popup-controls">
+            <button onclick="window.print()">Imprimer</button>
+            <button class="popup-secondary" onclick="window.close()">Fermer</button>
           </div>
           ${previewContent}
         </body>
@@ -847,11 +846,24 @@ class CahierChargesManager {
       const out = []; for (let i=0;i<arr.length;i+=size){ out.push(arr.slice(i,i+size)); } return out;
     };
 
+    const renderRequirementsTable = requirements => `
+      <table class="req-table">
+        <thead><tr><th>Demande</th><th>Critère d'acceptation</th><th>Accepté</th><th>Note</th></tr></thead>
+        <tbody>${requirements.map(requirement => `
+          <tr>
+            <td>${this.escapeHTML(requirement.demande)}</td>
+            <td>${this.escapeHTML(requirement.critere)}</td>
+            <td>${this.escapeHTML(requirement.accepte)}</td>
+            <td></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+
     // Page 1: en-tête + sections statiques
     const staticSectionsHTML = this.sectionsStatiques.map(section => `
       <div class="pdf-section">
-        <h3>${section.numero}. ${section.titre}</h3>
-        ${section.contenu ? `<div class="section-content-text">${section.contenu.replace(/\n/g,'<br>')}</div>` : '<div class="section-content-text"><em>Contenu à renseigner</em></div>'}
+        <h3>${this.escapeHTML(section.numero)}. ${this.escapeHTML(section.titre)}</h3>
+        ${section.contenu ? `<div class="section-content-text">${this.escapeHTML(section.contenu).replace(/\n/g,'<br>')}</div>` : '<div class="section-content-text"><em>Contenu à renseigner</em></div>'}
       </div>
     `).join("");
 
@@ -864,9 +876,9 @@ class CahierChargesManager {
         dynamicPagesHTML += `
           <div class="pdf-page pdf-page-dynamic">
             <div class="pdf-section">
-              <h3>${section.numero}. ${section.titre}${continuation}</h3>
-              ${section.description && idx === 0 ? `<p class="section-desc">${section.description}</p>` : ''}
-              ${this.renderRequirementsTablePDF(reqChunk)}
+              <h3>${this.escapeHTML(section.numero)}. ${this.escapeHTML(section.titre)}${continuation}</h3>
+              ${section.description && idx === 0 ? `<p class="section-desc">${this.escapeHTML(section.description)}</p>` : ''}
+              ${renderRequirementsTable(reqChunk)}
             </div>
           </div>
         `;
@@ -878,27 +890,26 @@ class CahierChargesManager {
       <div class="pdf-document">
         <div class="pdf-page pdf-page-static">
           <div class="header">
-            <img src="${this.getLogoBase64()}" alt="Logo" class="logo" />
             <div class="title">CAHIER DES CHARGES</div>
           </div>
           <div class="cdc-details">
-            <div><strong>Projet:</strong> ${this.projectData.nom}</div>
-            <div><strong>N°:</strong> ${this.projectData.numero}</div>
-            <div><strong>Date:</strong> ${this.projectData.date}</div>
-            <div><strong>Client:</strong> ${this.projectData.client}</div>
+            <div><strong>Projet:</strong> ${this.escapeHTML(this.projectData.nom)}</div>
+            <div><strong>N°:</strong> ${this.escapeHTML(this.projectData.numero)}</div>
+            <div><strong>Date:</strong> ${this.escapeHTML(this.projectData.date)}</div>
+            <div><strong>Client:</strong> ${this.escapeHTML(this.projectData.client)}</div>
           </div>
           <div class="info-grid">
             <div class="info-section">
               <h3>Contexte</h3>
-              <div>${this.sectionsStatiques[0].contenu}</div>
+              <div>${this.escapeHTML(this.sectionsStatiques[0].contenu).replace(/\n/g,'<br>')}</div>
             </div>
             <div class="info-section">
               <h3>Objectifs</h3>
-              <div>${this.sectionsStatiques[1].contenu}</div>
+              <div>${this.escapeHTML(this.sectionsStatiques[1].contenu).replace(/\n/g,'<br>')}</div>
             </div>
             <div class="info-section">
               <h3>Informations Client</h3>
-              <div>${this.sectionsStatiques[2].contenu}</div>
+              <div>${this.escapeHTML(this.sectionsStatiques[2].contenu).replace(/\n/g,'<br>')}</div>
             </div>
           </div>
           ${staticSectionsHTML}
@@ -909,8 +920,8 @@ class CahierChargesManager {
           <div class="pdf-footer">
             <div class="legal-mentions">
               <h4>Mentions légales</h4>
-              <p>Ce cahier des charges est valide jusqu'à la livraison finale du projet et n'a aucune valeur juridique s'il n'est pas signé par le client avec la mention "LU et APPROUVÉ".</p>
-              <p>Conformément à l'article 1366 du Code civil, la signature électronique a la même valeur juridique que la signature manuscrite.</p>
+              <p>Les conditions de validation et de signature sont à définir entre les parties.</p>
+              <p>Vérifiez les obligations applicables avant d'utiliser ce document.</p>
             </div>
             <div class="signatures">
               <div class="signature-block">
@@ -921,7 +932,7 @@ class CahierChargesManager {
               </div>
               <div class="signature-block">
                 <h4>Signature du prestataire</h4>
-                <p>Blume Horizon</p>
+                <p>Prestataire</p>
                 <div class="signature-line"></div>
                 <p>Date : ________________</p>
               </div>
@@ -939,44 +950,28 @@ class CahierChargesManager {
 
     try {
   const content = this.buildPDFDocument();
-      if (window.require) {
-        const { ipcRenderer } = require('electron');
-        const os = require('os');
-        const path = require('path');
-        const fs = require('fs');
+      const filename = `${this.projectData.numero}_${this.projectData.nom.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
+      const result = await window.crmBridge.savePdf({
+        path: filename,
+        crmAssociation: window.crmDocumentAssociation.forExport('CAHIER_DES_CHARGES', this.projectData.numero),
+        html: `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <style>${this.getPDFStyles()}</style>
+          </head>
+          <body>
+            ${content}
+          </body>
+          </html>
+        `
+      });
 
-        // Chemin du bureau
-        const desktopPath = path.join(os.homedir(), 'Desktop');
-        const baseDir = path.join(desktopPath, 'Cahiers_des_charges');
-        const filename = `${this.projectData.numero}_${this.projectData.nom.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
-        const filePath = path.join(baseDir, filename);
-
-        // Crée le dossier si nécessaire
-        if (!fs.existsSync(baseDir)) {
-          fs.mkdirSync(baseDir, { recursive: true });
-        }
-
-        const result = await ipcRenderer.invoke('save-pdf', {
-          path: filePath,
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <meta charset="UTF-8">
-              <style>${this.getPDFStyles()}</style>
-            </head>
-            <body>
-              ${content}
-            </body>
-            </html>
-          `
-        });
-
-        if (result.success) {
-          alert(`✅ PDF exporté avec succès !\nFichier : ${filename}\nDossier : ${baseDir}`);
-        } else {
-          alert('Erreur lors de la génération du PDF');
-        }
+      if (result.success) {
+        alert(window.crmDocumentAssociation.exportMessage('Cahier des charges', result));
+      } else if (!result.cancelled) {
+        alert('Erreur lors de la génération du PDF');
       }
     } catch (error) {
       console.error("Erreur export PDF:", error);

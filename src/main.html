@@ -4,58 +4,66 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>Main</title>
+    <title>Viarizon Suite ITN</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="common.css" />
     <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="devis.css" media="not all" id="module-css-devis" />
+    <link rel="stylesheet" href="facture.css" media="not all" id="module-css-facture" />
+    <link rel="stylesheet" href="storage-settings.css" media="not all" id="module-css-storage-settings" />
+    <link rel="stylesheet" href="theme.css" id="crm-theme-css" />
   </head>
   <body>
-    <!-- Bouton plein écran -->
-    <div class="fullscreen-container">
-      <button id="fullscreenBtn" class="fullscreen-btn" title="Basculer plein écran (F11)">⛶</button>
-    </div>
-    
     <div class="main-container">
       <div class="left_panel">
-        <div class="header">
-          <h1>Viarizon Suite ITN</h1>
-          <h2>Liste d'outils</h2>
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">V</div>
+          <div class="brand-copy">
+            <strong>VIARIZON</strong>
+            <span>Suite ITN</span>
+          </div>
         </div>
-        <div class="tool-list">
-          <div class="tool-item" id="devis">Createur de devis</div>
-          <div class="tool-item" id="cahier-charges">Cahier des charges</div>
-          <div class="tool-item" id="contrat">Createur de contrat</div>
-          <div class="tool-item" id="facture">Createur de facture</div>
-          <div class="tool-item" id="info-client">Information client</div>
+        <nav class="tool-list" aria-label="Outils du CRM">
+          <button type="button" class="tool-item active" id="dashboard" aria-label="Vue d’ensemble" aria-pressed="true"><span class="nav-icon" aria-hidden="true">◫</span><span>Vue d’ensemble</span></button>
+          <button type="button" class="tool-item" id="info-client" aria-label="Clients et projets" aria-pressed="false"><span class="nav-icon" aria-hidden="true">◎</span><span>Clients et projets</span></button>
+          <button type="button" class="tool-item" id="devis" aria-label="Devis" aria-pressed="false"><span class="nav-icon" aria-hidden="true">▤</span><span>Devis</span></button>
+          <button type="button" class="tool-item" id="facture" aria-label="Factures" aria-pressed="false"><span class="nav-icon" aria-hidden="true">▧</span><span>Factures</span></button>
+          <button type="button" class="tool-item" id="contrat" aria-label="Contrats" aria-pressed="false"><span class="nav-icon" aria-hidden="true">▥</span><span>Contrats</span></button>
+          <button type="button" class="tool-item" id="cahier-charges" aria-label="Cahiers des charges" aria-pressed="false"><span class="nav-icon" aria-hidden="true">☷</span><span>Cahiers des charges</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span class="connection-label">Application locale</span>
+          <div class="fullscreen-container">
+            <button id="fullscreenBtn" class="fullscreen-btn" title="Basculer plein écran (F11)">Plein écran</button>
+          </div>
+          <button type="button" class="tool-item settings-nav" id="storage-settings" aria-label="Paramètres" aria-pressed="false"><span class="nav-icon" aria-hidden="true">⚙</span><span>Paramètres</span></button>
         </div>
       </div>
       <div class="right_panel">
         <!-- Zone de contenu dynamique - Ne rien ajouter ici -->
         <div id="content-area">
-          <div class="default">
-            <h1>Veuillez sélectionner un outil pour commencer</h1>
-          </div>
+          <div class="default"><h1>Chargement de votre espace…</h1></div>
         </div>
       </div>
     </div>
     
     <!-- Scripts chargés après le DOM -->
+    <script src="html-utils.js"></script>
     <script src="devis.js"></script>
     <script src="facture.js"></script>
     <script src="cahiercharges.js"></script>
     <script src="contrats.js"></script>
     <script src="clientdatabase.js"></script>
+    <script src="storage-settings.js"></script>
     <script src="page-main.js"></script>
     <script>
       // Gestion du bouton plein écran
       const fullscreenBtn = document.getElementById('fullscreenBtn');
       if (fullscreenBtn) {
         fullscreenBtn.addEventListener('click', async () => {
-          if (window.require) {
-            const { ipcRenderer } = window.require('electron');
-            await ipcRenderer.invoke('toggle-fullscreen');
-          }
+          await window.crmBridge.toggleFullscreen();
         });
       }
     </script>

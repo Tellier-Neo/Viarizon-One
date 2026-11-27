@@ -58,11 +58,14 @@
 
 /* Items de la liste d'outils */
 .tool-item {
+    appearance: none;
+    width: 100%;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 12px;
     padding: 16px 20px;
     color: #ffffff;
+    font-family: inherit;
     font-size: 0.95rem;
     font-weight: 500;
     cursor: pointer;
@@ -72,6 +75,11 @@
     backdrop-filter: blur(10px);
     position: relative;
     overflow: hidden;
+}
+
+.tool-item:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
 }
 
 .tool-item::before {
@@ -130,6 +138,112 @@
     overflow-x: hidden;
     padding: 0;
     margin: 0;
+}
+
+.crm-dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px;
+    color: #1f2937;
+}
+
+.crm-dashboard > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.crm-dashboard h2,
+.crm-dashboard h3 {
+    margin: 0;
+}
+
+.crm-dashboard .btn {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    background: #334155;
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.crm-dashboard .btn.outline {
+    background: #ffffff;
+    color: #334155;
+}
+
+.crm-dashboard .btn:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.dashboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+}
+
+.dashboard-card,
+.dashboard-task-section {
+    padding: 18px;
+    border: 1px solid #d5dbe3;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.dashboard-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dashboard-card strong {
+    font-size: 1.8rem;
+}
+
+.dashboard-card span {
+    color: #475569;
+}
+
+.dashboard-task-section {
+    margin-top: 20px;
+}
+
+.dashboard-task-section ul {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-task-section li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dashboard-task-section li span {
+    color: #475569;
+}
+
+.dashboard-error {
+    padding: 12px;
+    border-left: 4px solid #b91c1c;
+    background: #fef2f2;
+    color: #7f1d1d;
+}
+
+@media (max-width: 640px) {
+    .crm-dashboard {
+        padding: 18px;
+    }
 }
 
 /* Message par défaut */

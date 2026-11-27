@@ -17,15 +17,15 @@
     "id": "propriete-mention-site-obligatoire",
     "categorie": "propriete_legale",
     "type": "clause",
-    "nom": "Mention “Site développé par Blume Horizon” obligatoire (Commun)",
-    "texte": "Le prestataire se réserve le droit d’apposer une mention discrète de type “Site développé par Blume Horizon” dans le pied de page. Toute suppression non autorisée constitue une atteinte au droit moral de l’auteur."
+    "nom": "Mention du prestataire",
+    "texte": "Une mention relative au prestataire peut figurer sur le site livré, selon les modalités définies et acceptées par les parties."
   },
   {
     "id": "propriete-suppression-credit-autorisee",
     "categorie": "propriete_legale",
     "type": "anti-clause",
     "nom": "Suppression du crédit autorisée (B2B/B2C)",
-    "texte": "Le client peut demander la suppression du crédit “Site développé par Blume Horizon” moyennant une facturation complémentaire."
+    "texte": "Le client peut demander la suppression de toute mention du prestataire, selon les modalités définies et acceptées par les parties."
   },
   {
     "id": "propriete-cession-droits-sur-demande",

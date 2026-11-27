@@ -3,16 +3,33 @@
 // ============================================
 
 document.addEventListener('DOMContentLoaded', function() {
-    initMainPage();
+    initMainPage().catch(error => {
+        console.error('[APP] Impossible de charger les préférences.', error.message);
+        attachToolEvents();
+        loadModule('dashboard');
+    });
 });
 
-function initMainPage() {
+async function initMainPage() {
+    const stored = await window.crmBridge.getAppPreferences();
+    applyAppPreferences(stored.preferences);
+
     // Attacher les événements aux outils
     attachToolEvents();
     
-    // Afficher le message par défaut
-    showDefaultMessage();
+    loadModule('dashboard');
 }
+
+function applyAppPreferences(preferences) {
+    if (!preferences) return;
+    window.crmAppPreferences = preferences;
+    document.documentElement.dataset.theme = preferences.appearance?.theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.density = preferences.appearance?.density === 'comfortable' ? 'comfortable' : 'compact';
+    document.documentElement.lang = preferences.documents?.locale || 'fr-FR';
+    const themeCSS = document.getElementById('crm-theme-css');
+    if (themeCSS) document.head.appendChild(themeCSS);
+}
+window.applyAppPreferences = applyAppPreferences;
 
 // Attacher les événements aux boutons d'outils
 function attachToolEvents() {
@@ -22,9 +39,11 @@ function attachToolEvents() {
         item.addEventListener('click', function() {
             // Retirer la classe active de tous les outils
             toolItems.forEach(tool => tool.classList.remove('active'));
+            toolItems.forEach(tool => tool.setAttribute('aria-pressed', 'false'));
             
             // Ajouter la classe active à l'outil cliqué
             this.classList.add('active');
+            this.setAttribute('aria-pressed', 'true');
             
             // Charger le module correspondant
             const toolId = this.id;
@@ -35,35 +54,32 @@ function attachToolEvents() {
 
 // Charger un module spécifique
 function loadModule(moduleName) {
-    // Vider complètement le contenu
     const contentArea = document.getElementById('content-area');
-    contentArea.innerHTML = '';
-    
-    // Supprimer l'ancien CSS de module
-    const existingModuleCSS = document.getElementById('module-css');
-    if (existingModuleCSS) {
-        existingModuleCSS.remove();
-    }
+    const moduleStyles = {
+        devis: 'devis',
+        facture: 'facture',
+        'info-client': 'devis',
+        'storage-settings': 'storage-settings'
+    };
+    setActiveModuleStyles(moduleStyles[moduleName] || null);
+    contentArea.replaceChildren();
     
     // Charger le CSS et initialiser le module
     switch(moduleName) {
         case 'devis':
-            loadModuleCSS('devis');
             window.devisManager = new DevisManager();
             break;
         case 'facture':
-            loadModuleCSS('facture');
             window.factureManager = new FactureManager();
             break;
         case 'contrat':
             window.contratModule = new ContratModule();
             break;
         case 'cahier-charges':
-            loadModuleCSS('cahiercharges');
             window.cahierChargesManager = new CahierChargesManager();
             break;
         case 'info-client':
-            loadModuleCSS('devis'); // réutiliser style de base
+            showPanelLoading(contentArea, 'Chargement des clients et projets…');
             if (window.initClientDatabaseModule) {
                 window.initClientDatabaseModule();
             } else {
@@ -74,93 +90,122 @@ function loadModule(moduleName) {
                 }
             }
             break;
+        case 'storage-settings':
+            window.storageSettingsModule = new StorageSettingsModule();
+            break;
+        case 'dashboard':
+            loadDashboard();
+            break;
         default:
             showDefaultMessage();
     }
 }
 
-// Charger le CSS d'un module
-function loadModuleCSS(moduleName) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = `${moduleName}.css`;
-    link.id = 'module-css';
-    document.head.appendChild(link);
+function showPanelLoading(contentArea, message) {
+    const status = document.createElement('p');
+    status.className = 'module-loading';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.textContent = message;
+    contentArea.append(status);
 }
 
-
-
-// Modules non implémentés
-function loadCahierChargesModule() {
+async function loadDashboard() {
     const contentArea = document.getElementById('content-area');
-    contentArea.innerHTML = `
-        <div style="padding: 60px; text-align: center; background: linear-gradient(135deg, #fef3c7 0%, #fbbf24 100%); border-radius: 16px; margin: 20px; box-shadow: 0 8px 25px rgba(251, 191, 36, 0.25);">
-            <div style="font-size: 64px; margin-bottom: 25px; animation: bounce 2s infinite;">📝</div>
-            <h1 style="color: #92400e; margin-bottom: 20px; font-size: 32px; font-weight: 800;">✅ Créateur de Cahier des Charges</h1>
-            <p style="color: #a16207; font-size: 18px; margin-bottom: 15px; font-weight: 500;">Module chargé avec succès !</p>
-            <p style="color: #d97706; font-weight: 600; font-size: 16px; margin-bottom: 30px;">🚀 Interface prête pour le développement</p>
-            
-            <div style="display: flex; justify-content: center; gap: 20px; margin: 30px 0;">
-                <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); min-width: 200px;">
-                    <div style="font-size: 32px; margin-bottom: 10px;">📋</div>
-                    <h3 style="color: #92400e; margin: 0; font-size: 16px;">Spécifications</h3>
-                    <p style="color: #a16207; margin: 5px 0 0 0; font-size: 14px;">Définition des besoins</p>
-                </div>
-                <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); min-width: 200px;">
-                    <div style="font-size: 32px; margin-bottom: 10px;">🎯</div>
-                    <h3 style="color: #92400e; margin: 0; font-size: 16px;">Objectifs</h3>
-                    <p style="color: #a16207; margin: 5px 0 0 0; font-size: 14px;">Définition des buts</p>
-                </div>
-                <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); min-width: 200px;">
-                    <div style="font-size: 32px; margin-bottom: 10px;">⚡</div>
-                    <h3 style="color: #92400e; margin: 0; font-size: 16px;">Fonctionnalités</h3>
-                    <p style="color: #a16207; margin: 5px 0 0 0; font-size: 14px;">Liste des features</p>
-                </div>
-            </div>
-            
-            <div style="margin-top: 40px; padding: 20px; background: rgba(255,255,255,0.9); border-radius: 12px; border-left: 6px solid #d97706;">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 15px;">
-                    <div style="font-size: 24px;">🔧</div>
-                    <h3 style="color: #92400e; margin: 0; font-size: 20px;">État du Module</h3>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; text-align: left;">
-                    <div>
-                        <strong style="color: #92400e;">Status :</strong><br>
-                        <span style="color: #059669;">✅ Initialisé avec succès</span>
-                    </div>
-                    <div>
-                        <strong style="color: #92400e;">Version :</strong><br>
-                        <span style="color: #6366f1;">📦 v1.0.0</span>
-                    </div>
-                    <div>
-                        <strong style="color: #92400e;">Prêt pour :</strong><br>
-                        <span style="color: #7c3aed;">🚀 Développement complet</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <style>
-            @keyframes bounce {
-                0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
-                40% { transform: translateY(-10px); }
-                60% { transform: translateY(-5px); }
-            }
-        </style>
-    `;
+    contentArea.replaceChildren();
+    const dashboard = document.createElement('main');
+    dashboard.className = 'crm-dashboard';
+    const heading = document.createElement('header');
+    const title = document.createElement('h2');
+    title.textContent = 'Vue d’ensemble';
+    const refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'btn outline';
+    refresh.textContent = 'Actualiser';
+    refresh.addEventListener('click', loadDashboard);
+    heading.append(title, refresh);
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.textContent = 'Chargement des indicateurs…';
+    dashboard.append(heading, status);
+    contentArea.append(dashboard);
+
+    try {
+        const config = await window.crmBridge.getServerConfig();
+        if (!config || !config.port || !config.token) throw new Error('Le serveur local n’est pas disponible.');
+        const response = await fetch(`http://127.0.0.1:${config.port}/api/dashboard`, {
+            headers: { 'X-CRM-Token': config.token }
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Impossible de charger les indicateurs.');
+        status.remove();
+
+        const metrics = document.createElement('section');
+        metrics.className = 'dashboard-metrics';
+        metrics.setAttribute('aria-label', 'Indicateurs CRM');
+        for (const [label, value] of [
+            ['Clients', result.clients],
+            ['Prospects', result.prospects],
+            ['Projets en cours', result.activeProjects],
+            ['Tâches ouvertes', result.openTasks],
+            ['Tâches en retard', result.overdueTasks],
+            ['Factures échues', result.overdueInvoices],
+            ['Brouillons', result.draftDocuments]
+        ]) {
+            const card = document.createElement('article');
+            card.className = 'dashboard-card';
+            const metric = document.createElement('strong');
+            metric.textContent = String(value);
+            const caption = document.createElement('span');
+            caption.textContent = label;
+            card.append(metric, caption);
+            metrics.append(card);
+        }
+        dashboard.append(metrics);
+        appendTaskSection(dashboard, 'Tâches en retard', result.overdueTaskList);
+        appendTaskSection(dashboard, 'Prochaines échéances', result.upcomingTasks);
+    } catch (error) {
+        status.textContent = error.message;
+        status.className = 'dashboard-error';
+    }
+}
+
+function appendTaskSection(container, title, tasks) {
+    const section = document.createElement('section');
+    section.className = 'dashboard-task-section';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const list = document.createElement('ul');
+    if (!tasks.length) {
+        const empty = document.createElement('li');
+        empty.textContent = 'Aucune tâche.';
+        list.append(empty);
+    } else {
+        tasks.forEach(task => {
+            const item = document.createElement('li');
+            const label = document.createElement('strong');
+            label.textContent = task.title;
+            const details = document.createElement('span');
+            const dueDate = task.dueAt ? new Date(task.dueAt).toLocaleString(window.crmPreferences.locale()) : 'Sans échéance';
+            details.textContent = `${task.clientName ? `${task.clientName} · ` : ''}${dueDate}`;
+            item.append(label, details);
+            list.append(item);
+        });
+    }
+    section.append(heading, list);
+    container.append(section);
+}
+
+// Les feuilles sont déjà chargées par main.html : on active celle du panneau courant.
+function setActiveModuleStyles(moduleName) {
+    const stylesheets = document.querySelectorAll('[id^="module-css-"]');
+    stylesheets.forEach(stylesheet => {
+        stylesheet.media = stylesheet.id === `module-css-${moduleName}` ? 'all' : 'not all';
+    });
 }
 
 
-
-function loadInfoClientModule() {
-    const contentArea = document.getElementById('content-area');
-    contentArea.innerHTML = `
-        <div style="padding: 40px; text-align: center;">
-            <h2>Module Information Client</h2>
-            <p>Ce module sera implémenté prochainement.</p>
-        </div>
-    `;
-}
 
 // Afficher le message par défaut
 function showDefaultMessage() {

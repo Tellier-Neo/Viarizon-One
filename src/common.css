@@ -16,37 +16,6 @@ body {
     overflow: hidden;
 }
 
-/* Logo Blume Horizon */
-.logo-container {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 15px;
-    background: rgba(255,255,255,0.15);
-    border-radius: 25px;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.2);
-}
-
-.logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
-}
-
-.logo-text {
-    font-size: 18px;
-    font-weight: bold;
-    color: #ffffff;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
-}
-
 /* Bouton plein écran */
 .fullscreen-container {
     position: absolute;
@@ -101,4 +70,38 @@ body {
 .legal-text {
     opacity: 0.8;
     font-size: 0.75rem !important;
+}
+
+.crm-document-association {
+    margin: 16px 0;
+    padding: 14px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.crm-document-association h3 {
+    margin: 0 0 8px;
+}
+
+.crm-document-association label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.crm-document-association select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid #aeb8c4;
+    border-radius: 5px;
+    font: inherit;
+}
+
+.crm-document-association p {
+    margin: 8px 0 0;
+    color: #52606d;
+    font-size: 0.9rem;
 }

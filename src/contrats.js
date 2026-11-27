@@ -1,19 +1,22 @@
 class ContratModule {
   constructor() {
+    const company = window.crmPreferences.company();
     this.contratData = {
       entreprise: {
-        nom: "Blume Horizon",
-        initiateur: "",
+        nom: company.name || "",
+        forme: company.legalForm || "",
+        initiateur: company.contactName || "",
         poste: "",
-        adresse: "",
-        telephone: "",
-        email: "",
-        siret: "",
+        adresse: company.address || "",
+        telephone: company.phone || "",
+        email: company.email || "",
+        siret: company.siret || "",
+        tva: company.vatNumber || "",
       },
       numero: this.generateNumero(),
-      date: new Date().toLocaleDateString("fr-FR"),
-      titre: "Contrat de création de produits digitaux",
-      clientType: "B2B",
+      date: new Date().toLocaleDateString(window.crmPreferences.locale()),
+      titre: "",
+      clientType: "",
       client: {
         nom: "",
         statut: "",
@@ -39,17 +42,12 @@ class ContratModule {
   }
 
   generateNumero() {
-    const chiffres = Array.from({ length: 4 }, () =>
-      Math.floor(Math.random() * 10)
-    ).join("");
-    const lettres = Array.from({ length: 3 }, () =>
-      String.fromCharCode(65 + Math.floor(Math.random() * 26))
-    ).join("");
-    return `CTR-${chiffres}${lettres}`;
+    return window.crmPreferences.nextDocumentNumber('contract', 'CTR');
   }
 
   init() {
     this.renderForm();
+    window.crmDocumentAssociation.loadClients();
   }
 
   renderForm() {
@@ -72,7 +70,6 @@ class ContratModule {
         .contrat-sections-group { border:1px solid #d9e2e7; border-radius:10px; background:#fff; overflow:hidden; margin-bottom:24px; }
         .section-group-header { display:flex; align-items:center; gap:14px; padding:16px 22px; position:relative; }
         .section-group-header h2 { margin:0; font-size:0.95rem; font-weight:700; letter-spacing:.5px; }
-        .section-icon { font-size:1.05rem; }
         .section-badge { font-size:0.6rem; font-weight:700; letter-spacing:1px; padding:6px 12px 5px; border-radius:40px; text-transform:uppercase; }
         .admin-section { background:linear-gradient(135deg,#e3f5eb 0%, #fff 120px); border-left:6px solid #1c7047; }
         .admin-header h2 { color:#1c7047; }
@@ -102,20 +99,20 @@ class ContratModule {
         <div class="contrat-header">
           <div class="header-left">
             <div class="document-type">CONTRAT PROFESSIONNEL</div>
-            <div class="document-subtitle">Création de Produits Digitaux</div>
+            <div class="document-subtitle">Contrat de prestation</div>
           </div>
           <div class="header-right">
-            <div class="document-number">N° ${this.contratData.numero}</div>
+            ${window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual' ? `<label class="manual-number-field" for="contrat-numero-manuel">Numéro du contrat<input id="contrat-numero-manuel" maxlength="64" value="${window.escapeHtml(this.contratData.numero)}" placeholder="Saisir le numéro"></label>` : `<div class="document-number">N° ${window.escapeHtml(this.contratData.numero)}</div>`}
             <div class="contrat-actions">
-              <button id="contrat-preview" class="btn-admin preview">👁️ Aperçu</button>
-              <button id="contrat-export" class="btn-admin export">📄 Export PDF</button>
+              <button id="contrat-preview" class="btn-admin preview">Aperçu</button>
+              <button id="contrat-export" class="btn-admin export">Exporter en PDF</button>
             </div>
           </div>
         </div>
+        ${window.crmDocumentAssociation.pickerMarkup()}
         <!-- Section Entreprise Initiatrice -->
         <div class="contrat-sections-group admin-section">
           <div class="section-group-header admin-header">
-            <span class="section-icon">🏢</span>
             <h2>ENTREPRISE INITIATRICE</h2>
             <span class="section-badge admin-badge">OBLIGATOIRE</span>
           </div>
@@ -123,41 +120,49 @@ class ContratModule {
             <div class="form-row">
               <div class="form-field">
                 <label>Nom de l'entreprise</label>
-                <input type="text" id="entreprise-nom" value="${this.contratData.entreprise.nom}" readonly>
+                <input type="text" id="entreprise-nom" value="${window.escapeHtml(this.contratData.entreprise.nom)}" placeholder="Nom de l'entreprise">
               </div>
               <div class="form-field">
                 <label>Date de rédaction</label>
-                <input type="text" id="contrat-date" value="${this.contratData.date}" readonly>
+                <input type="text" id="contrat-date" value="${window.escapeHtml(this.contratData.date)}" readonly>
               </div>
             </div>
             <div class="form-row">
               <div class="form-field">
+                <label>Forme juridique</label>
+                <input type="text" id="entreprise-forme" value="${window.escapeHtml(this.contratData.entreprise.forme)}" placeholder="Forme juridique">
+              </div>
+              <div class="form-field">
                 <label>Initiateur du contrat *</label>
-                <input type="text" id="entreprise-initiateur" placeholder="Nom et prénom" required>
+                <input type="text" id="entreprise-initiateur" value="${window.escapeHtml(this.contratData.entreprise.initiateur)}" placeholder="Nom et prénom" required>
               </div>
               <div class="form-field">
                 <label>Poste/Fonction *</label>
-                <input type="text" id="entreprise-poste" placeholder="Ex: Directeur, Gérant" required>
+                <input type="text" id="entreprise-poste" value="${window.escapeHtml(this.contratData.entreprise.poste)}" placeholder="Fonction" required>
               </div>
             </div>
             <div class="form-row">
               <div class="form-field full">
                 <label>Adresse complète de l'entreprise *</label>
-                <textarea id="entreprise-adresse" placeholder="Adresse, code postal, ville" required></textarea>
+                <textarea id="entreprise-adresse" placeholder="Adresse, code postal, ville" required>${window.escapeHtml(this.contratData.entreprise.adresse)}</textarea>
               </div>
             </div>
             <div class="form-row">
               <div class="form-field">
                 <label>Téléphone</label>
-                <input type="tel" id="entreprise-telephone" placeholder="00 00 00 00 00">
+                <input type="tel" id="entreprise-telephone" value="${window.escapeHtml(this.contratData.entreprise.telephone)}" placeholder="Téléphone professionnel">
               </div>
               <div class="form-field">
                 <label>Email</label>
-                <input type="email" id="entreprise-email" placeholder="contact@entreprise.com">
+                <input type="email" id="entreprise-email" value="${window.escapeHtml(this.contratData.entreprise.email)}" placeholder="Adresse e-mail professionnelle">
               </div>
               <div class="form-field">
-                <label>SIRET</label>
-                <input type="text" id="entreprise-siret" placeholder="000 000 000 00000">
+                <label>Identifiant d'entreprise</label>
+                <input type="text" id="entreprise-siret" value="${window.escapeHtml(this.contratData.entreprise.siret)}" placeholder="Identifiant d'entreprise (facultatif)">
+              </div>
+              <div class="form-field">
+                <label>Numéro de TVA</label>
+                <input type="text" id="entreprise-tva" value="${window.escapeHtml(this.contratData.entreprise.tva)}" placeholder="Numéro de TVA (facultatif)">
               </div>
             </div>
           </div>
@@ -165,7 +170,6 @@ class ContratModule {
         <!-- Section Type de Client -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
-            <span class="section-icon">👥</span>
             <h2>TYPE DE CONTRACTANT</h2>
             <span class="section-badge legal-badge">OBLIGATOIRE</span>
           </div>
@@ -175,9 +179,9 @@ class ContratModule {
                 <label>Type de client *</label>
                 <div class="radio-group">
                   <div class="radio-option">
-                    <input type="radio" id="client-b2b" name="client-type" value="B2B" checked>
+                    <input type="radio" id="client-b2b" name="client-type" value="B2B">
                     <label for="client-b2b" class="radio-label">
-                      <span class="radio-icon">🏢</span>
+                      <span class="radio-icon"></span>
                       <span class="radio-text">
                         <strong>Entreprise (B2B)</strong>
                         <small>Société, association, collectivité</small>
@@ -187,7 +191,7 @@ class ContratModule {
                   <div class="radio-option">
                     <input type="radio" id="client-b2c" name="client-type" value="B2C">
                     <label for="client-b2c" class="radio-label">
-                      <span class="radio-icon">👤</span>
+                      <span class="radio-icon"></span>
                       <span class="radio-text">
                         <strong>Particulier (B2C)</strong>
                         <small>Personne physique</small>
@@ -203,7 +207,6 @@ class ContratModule {
         <!-- Section Références Obligatoires -->
         <div class="contrat-sections-group admin-section">
           <div class="section-group-header admin-header">
-            <span class="section-icon">📋</span>
             <h2>RÉFÉRENCES CONTRACTUELLES</h2>
             <span class="section-badge admin-badge">OBLIGATOIRE</span>
           </div>
@@ -211,11 +214,11 @@ class ContratModule {
             <div class="form-row">
               <div class="form-field">
                 <label>Référence du devis signé *</label>
-                <input type="text" id="ref-devis" placeholder="DEV-XXXXX" required>
+                <input type="text" id="ref-devis" placeholder="Référence du devis" required>
               </div>
               <div class="form-field">
                 <label>Référence du cahier des charges *</label>
-                <input type="text" id="ref-cdc" placeholder="CDCH-XXXXX" required>
+                <input type="text" id="ref-cdc" placeholder="Référence du cahier des charges" required>
               </div>
             </div>
           </div>
@@ -223,7 +226,6 @@ class ContratModule {
         <!-- Section Projet -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
-            <span class="section-icon">🚀</span>
             <h2>INFORMATIONS PROJET</h2>
             <span class="section-badge legal-badge">OBLIGATOIRE</span>
           </div>
@@ -245,7 +247,6 @@ class ContratModule {
         <!-- Section Clauses Contractuelles -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
-            <span class="section-icon">🧾</span>
             <h2>CLAUSES CONTRACTUELLES</h2>
             <span class="section-badge legal-badge">PERSONNALISABLE</span>
           </div>
@@ -258,7 +259,7 @@ class ContratModule {
                 </select>
               </div>
               <div class="form-field" style="align-self:flex-end;">
-                <button id="add-clause-btn" class="btn-admin" type="button">➕ Ajouter au contrat</button>
+                <button id="add-clause-btn" class="btn-admin" type="button">Ajouter au contrat</button>
               </div>
             </div>
             <div class="form-row">
@@ -289,9 +290,13 @@ class ContratModule {
     const clientTypeRadio = document.querySelector(
       'input[name="client-type"]:checked'
     );
-    const clientType = clientTypeRadio ? clientTypeRadio.value : "B2B";
+    const clientType = clientTypeRadio ? clientTypeRadio.value : "";
     const container = document.getElementById("client-fields");
     if (!container) return;
+    if (!clientType) {
+      container.innerHTML = "<p>Sélectionnez le type de client pour afficher les champs correspondants.</p>";
+      return;
+    }
     if (clientType === "B2B") {
       container.innerHTML = `
         <div class="form-row">
@@ -301,7 +306,7 @@ class ContratModule {
           </div>
           <div class="form-field">
             <label>Statut juridique</label>
-            <input type="text" id="client-statut" placeholder="SARL, SAS, EURL...">
+            <input type="text" id="client-statut" placeholder="Forme juridique">
           </div>
         </div>
         <div class="form-row">
@@ -310,8 +315,8 @@ class ContratModule {
             <input type="text" id="client-representant" placeholder="Nom du représentant" required>
           </div>
           <div class="form-field">
-            <label>SIRET</label>
-            <input type="text" id="client-siret" placeholder="000 000 000 00000">
+            <label>Identifiant d'entreprise</label>
+            <input type="text" id="client-siret" placeholder="Identifiant d'entreprise (facultatif)">
           </div>
         </div>
         <div class="form-row">
@@ -323,11 +328,11 @@ class ContratModule {
         <div class="form-row">
           <div class="form-field">
             <label>Téléphone</label>
-            <input type="tel" id="client-telephone" placeholder="00 00 00 00 00">
+            <input type="tel" id="client-telephone" placeholder="Téléphone">
           </div>
           <div class="form-field">
             <label>Email *</label>
-            <input type="email" id="client-email" placeholder="contact@client.com" required>
+            <input type="email" id="client-email" placeholder="Adresse e-mail" required>
           </div>
         </div>
       `;
@@ -348,11 +353,11 @@ class ContratModule {
         <div class="form-row">
           <div class="form-field">
             <label>Téléphone</label>
-            <input type="tel" id="client-telephone" placeholder="00 00 00 00 00">
+            <input type="tel" id="client-telephone" placeholder="Téléphone">
           </div>
           <div class="form-field">
             <label>Email *</label>
-            <input type="email" id="client-email" placeholder="email@client.com" required>
+            <input type="email" id="client-email" placeholder="Adresse e-mail" required>
           </div>
         </div>
       `;
@@ -367,6 +372,8 @@ class ContratModule {
       if (previewBtn) previewBtn.onclick = () => this.generatePreview();
       if (exportBtn) exportBtn.onclick = () => this.exportPDF();
     }, 0);
+    const manualNumber = document.getElementById('contrat-numero-manuel');
+    if (manualNumber) manualNumber.addEventListener('input', event => { this.contratData.numero = event.target.value.trim(); });
     // Type de client
     setTimeout(() => {
       const radios = document.querySelectorAll('input[name="client-type"]');
@@ -448,11 +455,13 @@ class ContratModule {
               : "type-commun";
           const row = document.createElement("tr");
           row.innerHTML = `
-            <td>${clause.nom}</td>
-            <td>${clause.texte}</td>
+            <td></td>
+            <td></td>
             <td><span class="type-badge ${typeBadgeClass}">${type}</span></td>
-            <td style="text-align:center;"><button class="btn-admin" type="button">🗑️</button></td>
+            <td style="text-align:center;"><button class="btn-admin" type="button"></button></td>
           `;
+          row.cells[0].textContent = clause.nom;
+          row.cells[1].textContent = clause.texte;
           row.querySelector("button").onclick = () => row.remove();
           clausesTableBody.appendChild(row);
           clauseSelect.value = "";
@@ -464,11 +473,14 @@ class ContratModule {
   bindDataEvents() {
     const fields = [
       "entreprise-initiateur",
+      "entreprise-nom",
+      "entreprise-forme",
       "entreprise-poste",
       "entreprise-adresse",
       "entreprise-telephone",
       "entreprise-email",
       "entreprise-siret",
+      "entreprise-tva",
       "ref-devis",
       "ref-cdc",
       "projet-nom",
@@ -503,11 +515,14 @@ class ContratModule {
       return el ? el.value.trim() : "";
     };
     this.contratData.entreprise.initiateur = get("entreprise-initiateur");
+    this.contratData.entreprise.nom = get("entreprise-nom");
+    this.contratData.entreprise.forme = get("entreprise-forme");
     this.contratData.entreprise.poste = get("entreprise-poste");
     this.contratData.entreprise.adresse = get("entreprise-adresse");
     this.contratData.entreprise.telephone = get("entreprise-telephone");
     this.contratData.entreprise.email = get("entreprise-email");
     this.contratData.entreprise.siret = get("entreprise-siret");
+    this.contratData.entreprise.tva = get("entreprise-tva");
     this.contratData.references.devis = get("ref-devis");
     this.contratData.references.cahierCharges = get("ref-cdc");
     this.contratData.projet.nom = get("projet-nom");
@@ -538,19 +553,8 @@ class ContratModule {
   }
 
   generateContratHTML(formData, clauses) {
-    // Logo en base64
-    let logoBase64 = "";
-    try {
-      const fs = require("fs");
-      const path = require("path");
-      const logoPath = path.join(process.cwd(), "src", "assets", "logo.png");
-      const logoBuffer = fs.readFileSync(logoPath);
-      logoBase64 = `data:image/png;base64,${logoBuffer.toString("base64")}`;
-    } catch (error) {
-      logoBase64 = "";
-    }
-
     const contractNumber = formData.numero || "CTR-XXXXXXX";
+    const escape = window.escapeHtml;
     // Format professionnel : structure par articles, pas de tableau, style sobre
     // On regroupe les clauses en articles
     let articlesHtml = "";
@@ -558,7 +562,7 @@ class ContratModule {
       articlesHtml += `
         <div class="article-block">
           <div class="article-title">Article ${idx + 1}</div>
-          <div class="article-content">${clause.texte}</div>
+          <div class="article-content">${escape(clause.texte).replace(/\n/g, "<br>")}</div>
         </div>
       `;
     });
@@ -568,12 +572,11 @@ class ContratModule {
     <html>
     <head>
       <meta charset="utf-8">
-      <title>Contrat ${contractNumber}</title>
+      <title>Contrat ${escape(contractNumber)}</title>
       <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; color: #222; background: #fff; }
         .contrat-doc-container { max-width: 900px; margin: 40px auto 40px; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.07); padding: 48px 54px 38px; }
         .contrat-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e3e7ed; padding-bottom: 18px; margin-bottom: 32px; }
-        .contrat-logo { height: 48px; }
         .contrat-title-block { text-align: right; }
         .contrat-title { font-size: 2.1em; font-weight: 700; color: #164a2f; margin-bottom: 2px; }
         .contrat-subtitle { font-size: 1.1em; color: #4d5b60; font-weight: 500; }
@@ -593,75 +596,82 @@ class ContratModule {
         .signature-date { font-size: 0.95em; color: #6b7280; margin-bottom: 18px; }
         .signature-mention { font-size: 1em; color: #1c7047; margin-bottom: 18px; }
         .signature-line { border-bottom: 1.5px solid #164a2f; width: 80%; margin: 18px auto 0; }
+        ${window.crmPreferences.documentTemplateCSS()}
       </style>
     </head>
-    <body>
+    <body class="document-design-${window.crmPreferences.documentStyle('contract')}">
       <div class="contrat-doc-container">
         <div class="contrat-header">
-          <img src="${logoBase64}" alt="Logo" class="contrat-logo">
+          ${window.crmPreferences.documentLogo()}
           <div class="contrat-title-block">
             <div class="contrat-title">CONTRAT PROFESSIONNEL</div>
             <div class="contrat-subtitle">${
-              formData.titre || "Création de Produits Digitaux"
+              escape(formData.titre || "Contrat de prestation")
             }</div>
-            <div class="contrat-meta">N° ${contractNumber} &nbsp;|&nbsp; Date : ${
-      formData.date || ""
+            <div class="contrat-meta">N° ${escape(contractNumber)} &nbsp;|&nbsp; Date : ${
+      escape(formData.date || "")
     }</div>
           </div>
         </div>
         <div class="contrat-infos">
           <div class="contrat-block">
             <span class="label">Client</span>
-            <strong>${formData.client.nom || ""}</strong><br>
-            ${formData.client.statut ? formData.client.statut + "<br>" : ""}
+            <strong>${escape(formData.client.nom || "")}</strong><br>
+            ${formData.client.statut ? escape(formData.client.statut) + "<br>" : ""}
             ${
               formData.client.representant
-                ? "Représenté par : " + formData.client.representant + "<br>"
+                ? "Représenté par : " + escape(formData.client.representant) + "<br>"
                 : ""
             }
             ${
               formData.client.siret
-                ? "SIRET : " + formData.client.siret + "<br>"
+                ? "Identifiant d'entreprise : " + escape(formData.client.siret) + "<br>"
                 : ""
             }
             ${
               formData.client.email
-                ? "Email : " + formData.client.email + "<br>"
+                ? "Email : " + escape(formData.client.email) + "<br>"
                 : ""
             }
-            ${formData.client.adresse ? formData.client.adresse + "<br>" : ""}
+            ${formData.client.adresse ? escape(formData.client.adresse) + "<br>" : ""}
             ${
               formData.client.telephone
-                ? "Téléphone : " + formData.client.telephone + "<br>"
+                ? "Téléphone : " + escape(formData.client.telephone) + "<br>"
                 : ""
             }
           </div>
           <div class="contrat-block">
             <span class="label">Prestataire</span>
-            <strong>${formData.entreprise.nom || ""}</strong><br>
+            <strong>${escape(formData.entreprise.nom || "")}</strong><br>
+            ${formData.entreprise.forme ? escape(formData.entreprise.forme) + "<br>" : ""}
             ${
               formData.entreprise.initiateur
-                ? "Représenté par : " + formData.entreprise.initiateur + "<br>"
+                ? "Représenté par : " + escape(formData.entreprise.initiateur) + "<br>"
                 : ""
             }
             ${
               formData.entreprise.siret
-                ? "SIRET : " + formData.entreprise.siret + "<br>"
+                ? "Identifiant d'entreprise : " + escape(formData.entreprise.siret) + "<br>"
+                : ""
+            }
+            ${
+              formData.entreprise.tva
+                ? "Numéro de TVA : " + escape(formData.entreprise.tva) + "<br>"
                 : ""
             }
             ${
               formData.entreprise.email
-                ? "Email : " + formData.entreprise.email + "<br>"
+                ? "Email : " + escape(formData.entreprise.email) + "<br>"
                 : ""
             }
             ${
               formData.entreprise.adresse
-                ? formData.entreprise.adresse + "<br>"
+                ? escape(formData.entreprise.adresse) + "<br>"
                 : ""
             }
             ${
               formData.entreprise.telephone
-                ? "Téléphone : " + formData.entreprise.telephone + "<br>"
+                ? "Téléphone : " + escape(formData.entreprise.telephone) + "<br>"
                 : ""
             }
           </div>
@@ -679,7 +689,7 @@ class ContratModule {
           <div class="signature-block">
             <div class="signature-title">Signature du prestataire</div>
             <div class="signature-date">Fait le : ${
-              formData.dateSignaturePrestataire || ""
+              escape(formData.dateSignaturePrestataire || "")
             }</div>
             <div class="signature-mention"></div>
             <div class="signature-line"></div>
@@ -687,7 +697,7 @@ class ContratModule {
           <div class="signature-block">
             <div class="signature-title">Signature du client</div>
             <div class="signature-date">Fait le : ${
-              formData.dateSignatureClient || ""
+              escape(formData.dateSignatureClient || "")
             }</div>
             <div class="signature-mention"></div>
             <div class="signature-line"></div>
@@ -705,33 +715,29 @@ class ContratModule {
       "_blank",
       "width=900,height=700,scrollbars=yes"
     );
+    if (!previewWindow) {
+      alert("La fenêtre d’aperçu n’a pas pu être ouverte.");
+      return;
+    }
     previewWindow.document.write(htmlContent);
     previewWindow.document.close();
     previewWindow.focus();
   }
 
   async downloadPDF(htmlContent) {
-    // Export PDF dans le dossier CONTRATS sur le bureau
     try {
-      const { ipcRenderer } = require("electron");
-      const os = require("os");
-      const path = require("path");
-      const fs = require("fs");
-      const desktopPath = path.join(os.homedir(), "Desktop");
-      const contratsDir = path.join(desktopPath, "CONTRATS");
-      if (!fs.existsSync(contratsDir)) {
-        fs.mkdirSync(contratsDir, { recursive: true });
-      }
       const fileName = `Contrat_${this.contratData.numero}_${
         new Date().toISOString().split("T")[0]
       }.pdf`;
-      const filePath = path.join(contratsDir, fileName);
-      const result = await ipcRenderer.invoke("save-pdf", {
-        path: filePath,
+      const result = await window.crmBridge.savePdf({
+        path: fileName,
         html: htmlContent,
+        crmAssociation: window.crmDocumentAssociation.forExport('CONTRAT', this.contratData.numero),
       });
       if (result.success) {
-        alert(`✅ Contrat exporté avec succès !\n📁 ${filePath}`);
+        alert(window.crmDocumentAssociation.exportMessage('Contrat', result));
+      } else if (result.cancelled) {
+        return;
       } else {
         alert("Erreur lors de la génération du PDF");
       }
@@ -741,6 +747,18 @@ class ContratModule {
   }
 
   validateForm() {
+    if (window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual') {
+      this.contratData.numero = window.crmPreferences.formatManualDocumentNumber('contract', document.getElementById('contrat-numero-manuel')?.value);
+    }
+    if (!this.contratData.numero) {
+      alert('Veuillez saisir le numéro du contrat.');
+      return false;
+    }
+    if (!this.contratData.clientType) {
+      alert("Sélectionnez un type de client.");
+      return false;
+    }
+
     const required = [
       "entreprise-initiateur",
       "entreprise-poste",

@@ -1,23 +1,33 @@
 // ============================================
-// MODULE FACTURE - VERSION DE BASE SIMPLE
+// MODULE DE FACTURATION
 // ============================================
 
 class FactureManager {
     constructor() {
         this.prestations = [];
         this.currentEditIndex = -1;
+        this.crmClientId = '';
+        const company = window.crmPreferences.company();
         this.factureData = {
             numero: '',
-            date: new Date().toLocaleDateString('fr-FR'),
-            dateEcheance: this.calculateEcheance(),
-            type: 'ACMP', // ACMP, LVF, DSVP
-            clientType: 'B2C', // B2C ou B2B
+            date: new Date().toLocaleDateString(window.crmPreferences.locale()),
+            dateEcheance: window.crmPreferences.paymentDueDate(),
+            type: '',
+            clientType: '',
             references: {
                 devis: '',
                 contrat: '',
                 cahierCharges: ''
             },
-            expediteur: {},
+            expediteur: {
+                nom: company.name || '',
+                dirigeant: company.contactName || '',
+                adresse: company.address || '',
+                telephone: company.phone || '',
+                email: company.email || '',
+                siret: company.siret || '',
+                vatNumber: company.vatNumber || ''
+            },
             destinataire: {},
             banque: {
                 rib: '',
@@ -26,7 +36,7 @@ class FactureManager {
             },
             prestations: [],
             total: 0,
-            penaliteAnnulation: ''
+            mentionsComplementaires: ''
         };
         this.factureData.numero = this.generateFactureNumber();
         this.init();
@@ -34,59 +44,22 @@ class FactureManager {
 
     // Génération du numéro de facture selon le type
     generateFactureNumber() {
-        const randomNum = Math.floor(Math.random() * 10000000).toString().padStart(7, '0');
-        switch(this.factureData.type) {
-            case 'ACMP':
-                return 'FAC' + randomNum + 'ACMP';
-            case 'LVF':
-                return 'FAC' + randomNum + 'LVF';
-            case 'DSVP':
-                return 'FAC' + randomNum + 'DSVP';
-            default:
-                return 'FAC' + randomNum + 'ACMP';
-        }
-    }
-
-    // Calcul de l'échéance (14 jours ouvrés)
-    calculateEcheance() {
-        const today = new Date();
-        let workingDays = 0;
-        let currentDate = new Date(today);
-        
-        // Jours fériés français 2025
-        const holidays = [
-            '2025-01-01', '2025-04-21', '2025-05-01', '2025-05-08',
-            '2025-05-29', '2025-06-09', '2025-07-14', '2025-08-15',
-            '2025-11-01', '2025-11-11', '2025-12-25'
-        ];
-
-        while (workingDays < 14) {
-            currentDate.setDate(currentDate.getDate() + 1);
-            const dayOfWeek = currentDate.getDay();
-            const dateString = currentDate.toISOString().split('T')[0];
-            
-            // Si ce n'est ni samedi (6) ni dimanche (0) ni jour férié
-            if (dayOfWeek !== 0 && dayOfWeek !== 6 && !holidays.includes(dateString)) {
-                workingDays++;
-            }
-        }
-        
-        return currentDate.toLocaleDateString('fr-FR');
+        return window.crmPreferences.nextDocumentNumber('invoice', 'FAC');
     }
 
     // Label du type de facture
     getTypeLabel() {
         switch(this.factureData.type) {
-            case 'ACMP': return 'Acompte (30%)';
+            case 'ACMP': return 'Acompte';
             case 'LVF': return 'Livraison finale';
             case 'DSVP': return 'Diverses prestations';
-            default: return this.factureData.type;
+            default: return 'Type à sélectionner';
         }
     }
 
     // Initialisation du module
     init() {
-        // MARQUEUR: Rendre disponible globalement pour les boutons onclick
+        // Exposer l'instance aux gestionnaires d'événements en ligne.
         if (typeof window !== 'undefined') {
             window.factureManager = this;
         }
@@ -102,11 +75,12 @@ class FactureManager {
                 <div class="devis-header">
                     <h1>Créateur de Facture</h1>
                     <div class="devis-info">
-                        <span><strong>N° Facture:</strong> ${this.factureData.numero}</span>
-                        <span><strong>Date:</strong> ${this.factureData.date}</span>
-                        <span><strong>Échéance:</strong> ${this.factureData.dateEcheance}</span>
-                        <span><strong>Type:</strong> ${this.getTypeLabel()}</span>
+                        <span><strong>N° Facture:</strong> ${window.escapeHtml(this.factureData.numero || 'à saisir')}</span>
+                        <span><strong>Date:</strong> ${window.escapeHtml(this.factureData.date)}</span>
+                        ${this.factureData.dateEcheance ? `<span><strong>Échéance:</strong> ${window.escapeHtml(new Date(`${this.factureData.dateEcheance}T00:00:00`).toLocaleDateString(window.crmPreferences.locale()))}</span>` : ''}
+                        <span><strong>Type:</strong> ${window.escapeHtml(this.getTypeLabel())}</span>
                     </div>
+                    ${window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual' ? `<label class="manual-number-field" for="facture-numero-manuel">Numéro de facture<input type="text" id="facture-numero-manuel" maxlength="64" value="${window.escapeHtml(this.factureData.numero)}" placeholder="Saisir le numéro"></label>` : ''}
                 </div>
 
                 <div class="devis-form">
@@ -116,7 +90,7 @@ class FactureManager {
                         <div class="client-type">
                             <label>
                                 <input type="radio" name="factureType" value="ACMP" ${this.factureData.type === 'ACMP' ? 'checked' : ''}> 
-                                Facture d'acompte (30%)
+                                Facture d'acompte
                             </label>
                             <label>
                                 <input type="radio" name="factureType" value="LVF" ${this.factureData.type === 'LVF' ? 'checked' : ''}> 
@@ -142,37 +116,40 @@ class FactureManager {
                                 Entreprise (B2B)
                             </label>
                         </div>
-                        <div style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; font-size: 0.9em; color: #666;">
-                            ${this.factureData.clientType === 'B2C' ? 
-                                '💡 <strong>Particulier (B2C) :</strong> TVA non applicable (Auto-entrepreneur), formulaires simplifiés' : 
-                                '💼 <strong>Entreprise (B2B) :</strong> TVA non applicable (Auto-entrepreneur), SIRET requis, mentions B2B légales'
-                            }
+                        <div class="notice-panel" style="margin-top: 15px; padding: 10px; border-radius: 5px; font-size: 0.9em;">
+                            Les mentions fiscales et réglementaires dépendent de la situation de l'émetteur et du destinataire.
                         </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3>Échéance</h3>
+                        <input type="date" id="facture-echeance" value="${window.escapeHtml(this.factureData.dateEcheance)}">
                     </div>
 
                     <!-- Références -->
                     <div class="form-section">
                         <h3>Références et Liaisons</h3>
                         <div class="form-grid">
-                            <input type="text" id="ref-devis" placeholder="Numéro de devis lié (obligatoire)" value="${this.factureData.references.devis}" required>
-                            <input type="text" id="ref-contrat" placeholder="Numéro de contrat lié (obligatoire)" value="${this.factureData.references.contrat}" required>
-                            <input type="text" id="ref-cahier" placeholder="Référence cahier des charges (optionnel)" value="${this.factureData.references.cahierCharges}">
+                            <input type="text" id="ref-devis" placeholder="Référence du devis (facultatif)" value="${window.escapeHtml(this.factureData.references.devis)}">
+                            <input type="text" id="ref-contrat" placeholder="Référence du contrat (facultatif)" value="${window.escapeHtml(this.factureData.references.contrat)}">
+                            <input type="text" id="ref-cahier" placeholder="Référence cahier des charges (optionnel)" value="${window.escapeHtml(this.factureData.references.cahierCharges)}">
                         </div>
-                        <div style="margin-top: 10px; padding: 10px; background: #e3f2fd; border-radius: 6px; font-size: 0.9em; color: #1565c0;">
-                            🔗 <strong>Liaison obligatoire :</strong> Cette facture doit être liée à un devis et un contrat existants pour assurer la traçabilité légale.
+                        <div class="notice-panel notice-info" style="margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 0.9em;">
+                            Ajoutez les références utiles à cette facture, le cas échéant.
                         </div>
                     </div>
 
                     <!-- Expéditeur -->
                     <div class="form-section">
-                        <h3>Expéditeur (Auto-entrepreneur)</h3>
+                        <h3>Émetteur</h3>
                         <div class="form-grid">
-                            <input type="text" id="exp-nom" placeholder="Nom de l'entreprise / Raison sociale" value="${this.factureData.expediteur.nom || ''}">
-                            <input type="text" id="exp-dirigeant" placeholder="Nom du dirigeant" value="${this.factureData.expediteur.dirigeant || ''}">
-                            <input type="text" id="exp-adresse" placeholder="Adresse de l'entreprise" value="${this.factureData.expediteur.adresse || ''}">
-                            <input type="text" id="exp-telephone" placeholder="Téléphone professionnel" value="${this.factureData.expediteur.telephone || ''}">
-                            <input type="email" id="exp-email" placeholder="Email professionnel" value="${this.factureData.expediteur.email || ''}">
-                            <input type="text" id="exp-siret" placeholder="Numéro SIRET" value="${this.factureData.expediteur.siret || ''}">
+                            <input type="text" id="exp-nom" placeholder="Nom de l'entreprise / Raison sociale" value="${window.escapeHtml(this.factureData.expediteur.nom || '')}">
+                            <input type="text" id="exp-dirigeant" placeholder="Nom du dirigeant" value="${window.escapeHtml(this.factureData.expediteur.dirigeant || '')}">
+                            <input type="text" id="exp-adresse" placeholder="Adresse de l'entreprise" value="${window.escapeHtml(this.factureData.expediteur.adresse || '')}">
+                            <input type="text" id="exp-telephone" placeholder="Téléphone professionnel" value="${window.escapeHtml(this.factureData.expediteur.telephone || '')}">
+                            <input type="email" id="exp-email" placeholder="Email professionnel" value="${window.escapeHtml(this.factureData.expediteur.email || '')}">
+                            <input type="text" id="exp-siret" placeholder="Identifiant d'entreprise" value="${window.escapeHtml(this.factureData.expediteur.siret || '')}">
+                            <input type="text" id="exp-tva" placeholder="Numéro de TVA (facultatif)" value="${window.escapeHtml(this.factureData.expediteur.vatNumber || '')}">
                         </div>
                     </div>
 
@@ -181,17 +158,17 @@ class FactureManager {
                         <h3>Destinataire</h3>
                         <div class="form-grid">
                             ${this.factureData.clientType === 'B2B' ? `
-                                <input type="text" id="dest-nom" placeholder="Nom de l'entreprise" value="${this.factureData.destinataire.nom || ''}">
-                                <input type="text" id="dest-statut" placeholder="Statut légal (SARL, SAS, etc.)" value="${this.factureData.destinataire.statut || ''}">
-                                <input type="text" id="dest-siret" placeholder="Numéro SIRET" value="${this.factureData.destinataire.siret || ''}">
-                                <input type="text" id="dest-adresse" placeholder="Adresse de l'entreprise" value="${this.factureData.destinataire.adresse || ''}">
-                                <input type="email" id="dest-email" placeholder="Email (optionnel)" value="${this.factureData.destinataire.email || ''}">
-                                <input type="text" id="dest-telephone" placeholder="Téléphone (optionnel)" value="${this.factureData.destinataire.telephone || ''}">
+                                <input type="text" id="dest-nom" placeholder="Nom de l'entreprise" value="${window.escapeHtml(this.factureData.destinataire.nom || '')}">
+                                <input type="text" id="dest-statut" placeholder="Forme juridique" value="${window.escapeHtml(this.factureData.destinataire.statut || '')}">
+                                <input type="text" id="dest-siret" placeholder="Identifiant d'entreprise" value="${window.escapeHtml(this.factureData.destinataire.siret || '')}">
+                                <input type="text" id="dest-adresse" placeholder="Adresse de l'entreprise" value="${window.escapeHtml(this.factureData.destinataire.adresse || '')}">
+                                <input type="email" id="dest-email" placeholder="Email (optionnel)" value="${window.escapeHtml(this.factureData.destinataire.email || '')}">
+                                <input type="text" id="dest-telephone" placeholder="Téléphone (optionnel)" value="${window.escapeHtml(this.factureData.destinataire.telephone || '')}">
                             ` : `
-                                <input type="text" id="dest-nom" placeholder="Nom Prénom" value="${this.factureData.destinataire.nom || ''}">
-                                <input type="text" id="dest-adresse" placeholder="Adresse" value="${this.factureData.destinataire.adresse || ''}">
-                                <input type="text" id="dest-telephone" placeholder="Téléphone" value="${this.factureData.destinataire.telephone || ''}">
-                                <input type="email" id="dest-email" placeholder="Email" value="${this.factureData.destinataire.email || ''}">
+                                <input type="text" id="dest-nom" placeholder="Nom Prénom" value="${window.escapeHtml(this.factureData.destinataire.nom || '')}">
+                                <input type="text" id="dest-adresse" placeholder="Adresse" value="${window.escapeHtml(this.factureData.destinataire.adresse || '')}">
+                                <input type="text" id="dest-telephone" placeholder="Téléphone" value="${window.escapeHtml(this.factureData.destinataire.telephone || '')}">
+                                <input type="email" id="dest-email" placeholder="Email" value="${window.escapeHtml(this.factureData.destinataire.email || '')}">
                             `}
                         </div>
                     </div>
@@ -200,33 +177,16 @@ class FactureManager {
                     <div class="form-section">
                         <h3>Informations Bancaires</h3>
                         <div class="form-grid">
-                            <input type="text" id="banque-rib" placeholder="RIB/IBAN" value="${this.factureData.banque.rib}">
-                            <input type="text" id="banque-nom" placeholder="Nom de la banque" value="${this.factureData.banque.nomBanque}">
-                            <input type="text" id="banque-titulaire" placeholder="Titulaire du compte" value="${this.factureData.banque.titulaire}">
+                            <input type="text" id="banque-rib" placeholder="RIB/IBAN" value="${window.escapeHtml(this.factureData.banque.rib)}">
+                            <input type="text" id="banque-nom" placeholder="Nom de la banque" value="${window.escapeHtml(this.factureData.banque.nomBanque)}">
+                            <input type="text" id="banque-titulaire" placeholder="Titulaire du compte" value="${window.escapeHtml(this.factureData.banque.titulaire)}">
                         </div>
                     </div>
 
-                    ${this.factureData.type === 'ACMP' ? `
-                    <!-- Clause d'annulation pour acompte -->
                     <div class="form-section">
-                        <h3>Clause d'Annulation (Facture d'Acompte)</h3>
-                        <div class="form-grid">
-                            <input type="number" id="penalite-montant" placeholder="Montant de l'amende d'annulation (€)" value="${this.factureData.penaliteAnnulation || ''}" step="0.01" min="0">
-                        </div>
-                        <div style="margin-top: 15px; padding: 15px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 6px;">
-                            <h4 style="color: #856404; margin-top: 0; margin-bottom: 10px;">⚠️ Clause Contractuelle Importante</h4>
-                            <p style="margin: 5px 0; font-size: 0.9em; color: #856404; line-height: 1.4;">
-                                <strong>En cas de non-paiement de cet acompte avant l'échéance (${this.factureData.dateEcheance}) :</strong>
-                            </p>
-                            <ul style="margin: 10px 0 10px 20px; font-size: 0.9em; color: #856404; line-height: 1.4;">
-                                <li>Le contrat n° <strong>${this.factureData.references.contrat || '[N° CONTRAT]'}</strong> sera automatiquement annulé</li>
-                                <li>Le client devra s'acquitter d'une amende d'annulation de <strong>${this.factureData.penaliteAnnulation || '[MONTANT]'}€</strong></li>
-                                <li>Aucune prestation ne sera réalisée</li>
-                                <li>Cette clause fait partie intégrante du contrat signé</li>
-                            </ul>
-                        </div>
+                        <h3>Mentions complémentaires</h3>
+                        <textarea id="facture-mentions" placeholder="Mentions à ajouter, le cas échéant">${window.escapeHtml(this.factureData.mentionsComplementaires)}</textarea>
                     </div>
-                    ` : ''}
 
                     <!-- Prestations -->
                     <div class="form-section">
@@ -234,10 +194,11 @@ class FactureManager {
                         <div class="add-prestation">
                             <input type="text" id="prestation-nom" placeholder="Nom de la prestation">
                             <select id="prestation-type">
-                                <option value="pourcentage">Prestation normale (30% acompte / 70% solde)</option>
-                                <option value="fixe">Frais fixe (payé intégralement avec l'acompte)</option>
+                                <option value="">Sélectionner un type</option>
+                                <option value="prestation">Prestation</option>
+                                <option value="frais">Frais complémentaires</option>
                             </select>
-                            <input type="number" id="prestation-prix" placeholder="Prix HT (€)" step="0.01" min="0">
+                            <input type="number" id="prestation-prix" placeholder="Prix HT (${window.crmPreferences.currency()})" step="0.01" min="0">
                             <button id="add-prestation-btn">Ajouter</button>
                         </div>
                         <div id="prestations-list">
@@ -247,6 +208,8 @@ class FactureManager {
                             ${this.renderTotal()}
                         </div>
                     </div>
+
+                    ${window.crmDocumentAssociation.pickerMarkup()}
 
                     <!-- Boutons d'action -->
                     <div class="devis-actions">
@@ -263,6 +226,9 @@ class FactureManager {
         // Attacher les événements pour les changements
         this.attachTypeEvents();
         this.attachFieldEvents();
+        window.crmDocumentAssociation.loadClients(this.crmClientId, clientId => {
+            this.crmClientId = clientId;
+        });
     }
 
     // Attacher les événements pour les changements
@@ -273,7 +239,9 @@ class FactureManager {
             radio.addEventListener('change', (e) => {
                 this.factureData.type = e.target.value;
                 // Regénérer le numéro si le type change
-                this.factureData.numero = this.generateFactureNumber();
+                if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode !== 'manual') {
+                    this.factureData.numero = this.generateFactureNumber();
+                }
                 this.render(); // Re-render pour mettre à jour l'affichage
             });
         });
@@ -292,9 +260,9 @@ class FactureManager {
     attachFieldEvents() {
         const fields = [
             'ref-devis', 'ref-contrat', 'ref-cahier',
-            'exp-nom', 'exp-dirigeant', 'exp-adresse', 'exp-telephone', 'exp-email', 'exp-siret',
+            'exp-nom', 'exp-dirigeant', 'exp-adresse', 'exp-telephone', 'exp-email', 'exp-siret', 'exp-tva',
             'dest-nom', 'dest-statut', 'dest-siret', 'dest-adresse', 'dest-telephone', 'dest-email',
-            'banque-rib', 'banque-nom', 'banque-titulaire', 'penalite-montant'
+            'banque-rib', 'banque-nom', 'banque-titulaire', 'facture-mentions', 'facture-echeance', 'facture-numero-manuel'
         ];
 
         // Événement pour ajouter prestation
@@ -327,11 +295,17 @@ class FactureManager {
                 });
             }
         });
+        document.getElementById('facture-numero-manuel')?.addEventListener('input', event => {
+            const numberLabel = document.querySelector('.devis-info span:first-child');
+            if (numberLabel) numberLabel.innerHTML = `<strong>N° Facture:</strong> ${window.escapeHtml(event.target.value.trim() || 'à saisir')}`;
+        });
     }
 
     // Sauvegarder la valeur d'un champ
     saveFieldValue(fieldId, value) {
-        if (fieldId.startsWith('ref-')) {
+        if (fieldId === 'facture-numero-manuel') {
+            this.factureData.numero = value.trim();
+        } else if (fieldId.startsWith('ref-')) {
             const key = fieldId.replace('ref-', '');
             if (key === 'cahier') {
                 this.factureData.references.cahierCharges = value;
@@ -340,7 +314,7 @@ class FactureManager {
             }
         } else if (fieldId.startsWith('exp-')) {
             const key = fieldId.replace('exp-', '');
-            this.factureData.expediteur[key] = value;
+            this.factureData.expediteur[key === 'tva' ? 'vatNumber' : key] = value;
         } else if (fieldId.startsWith('dest-')) {
             const key = fieldId.replace('dest-', '');
             this.factureData.destinataire[key] = value;
@@ -351,8 +325,10 @@ class FactureManager {
             } else {
                 this.factureData.banque[key] = value;
             }
-        } else if (fieldId === 'penalite-montant') {
-            this.factureData.penaliteAnnulation = value;
+        } else if (fieldId === 'facture-mentions') {
+            this.factureData.mentionsComplementaires = value;
+        } else if (fieldId === 'facture-echeance') {
+            this.factureData.dateEcheance = value;
         }
     }
 
@@ -363,35 +339,14 @@ class FactureManager {
         }
 
         return this.factureData.prestations.map((prestation, index) => {
-            let displayTotal = prestation.prix;
-            let typeLabel = '';
-            
-            // MARQUEUR CALCUL: FIXE ou VARIABLE
-            if (prestation.type === 'pourcentage') { // VARIABLE - soumis à acompte 30%
-                if (this.factureData.type === 'ACMP') {
-                    displayTotal = prestation.prix * 0.30;
-                    typeLabel = '(Acompte 30%)';
-                } else {
-                    displayTotal = prestation.prix * 0.70;
-                    typeLabel = '(Solde 70%)';
-                }
-            } else if (prestation.type === 'fixe') { // FIXE - montant complet avec acompte
-                if (this.factureData.type === 'ACMP') {
-                    displayTotal = prestation.prix;
-                    typeLabel = '(Frais fixe - payé avec acompte)';
-                } else {
-                    displayTotal = 0;
-                    typeLabel = '(Frais fixe - déjà payé)';
-                }
-            }
-            
+            const typeLabel = prestation.type === 'frais' ? 'Frais complémentaire' : 'Prestation';
+
             return `
             <div class="prestation-item">
                 <div class="prestation-details">
-                    <strong>${prestation.nom}</strong>
+                    <strong>${window.escapeHtml(prestation.nom)}</strong>
                     <span class="prestation-type">${typeLabel}</span>
-                    <span>Prix total: ${prestation.prix}€</span>
-                    <span>Total facturé: ${displayTotal.toFixed(2)}€</span>
+                    <span>Montant: ${window.escapeHtml(window.crmPreferences.formatCurrency(prestation.prix))}</span>
                 </div>
                 <div class="prestation-actions">
                     <button type="button" onclick="window.factureManager.editPrestation(${index})">Modifier</button>
@@ -402,24 +357,18 @@ class FactureManager {
         }).join('');
     }
 
-    // Rendu du total avec mentions légales complètes
+    // Rendu du total
     renderTotal() {
         const total = this.calculateTotal();
-        
-        const totalLabel = this.factureData.type === 'ACMP' ? 'Total à payer:' : 'Solde restant à payer:';
-        
         return `
             <div class="total-container">
                 <div class="total-final">
-                    <span>${totalLabel}</span>
-                    <span>${total.toFixed(2)}€</span>
+                    <span>Total à payer</span>
+                    <span>${window.escapeHtml(window.crmPreferences.formatCurrency(total))}</span>
                 </div>
                 <div class="mentions-legales">
-                    <p><strong>TVA non applicable, art. 293 B du CGI</strong> (Auto-entrepreneur)</p>
-                    <p><strong>Échéance :</strong> ${this.factureData.dateEcheance}</p>
-                    ${this.factureData.type !== 'ACMP' ? `
-                    <p><strong>Pénalités de retard :</strong> 3 fois le taux d'intérêt légal + 40€ de frais</p>
-                    ` : ''}
+                    <p>Vérifiez les mentions réglementaires applicables avant émission.</p>
+                    ${this.factureData.dateEcheance ? `<p><strong>Échéance :</strong> ${window.escapeHtml(new Date(`${this.factureData.dateEcheance}T00:00:00`).toLocaleDateString(window.crmPreferences.locale()))}</p>` : ''}
                 </div>
             </div>
         `;
@@ -427,46 +376,19 @@ class FactureManager {
 
     // Calcul du total
     calculateTotal() {
-        let totalVariable = 0; // MARQUEUR: Prestations variables (30%/70%)
-        let totalFixe = 0;     // MARQUEUR: Frais fixes (complet/0)
-        
-        this.factureData.prestations.forEach(prestation => {
-            if (prestation.type === 'pourcentage') { // VARIABLE
-                totalVariable += prestation.prix;
-            } else if (prestation.type === 'fixe') { // FIXE
-                totalFixe += prestation.prix;
-            }
-        });
-        
-        let finalTotal = 0;
-        
-        if (this.factureData.type === 'ACMP') {
-            // ACOMPTE: 30% du variable + 100% du fixe
-            finalTotal = (totalVariable * 0.30) + totalFixe;
-        } else {
-            // FINAL: 70% du variable + 0% du fixe (frais déjà payés avec l'acompte)
-            finalTotal = (totalVariable * 0.70) + 0;
-        }
-        
-        // DEBUG: Console pour vérification
-        console.log(`[${this.factureData.type}] Variable: ${totalVariable}€, Fixe: ${totalFixe}€, Total: ${finalTotal}€`);
-        
-        return finalTotal;
+        return this.factureData.prestations.reduce((total, prestation) => total + prestation.prix, 0);
     }
 
     // Ajouter une prestation
     addPrestation() {
         const nom = document.getElementById('prestation-nom').value.trim();
         const type = document.getElementById('prestation-type').value;
-        const prix = parseFloat(document.getElementById('prestation-prix').value) || 0;
+        const prix = Number(document.getElementById('prestation-prix').value);
 
-        if (!nom || prix <= 0) {
-            alert('Veuillez remplir tous les champs correctement');
+        if (!nom || !type || !Number.isFinite(prix) || prix <= 0) {
+            alert('Renseignez le nom, le type et un montant supérieur à zéro.');
             return;
         }
-
-        // MARQUEUR: Stockage du prix et type, calcul fait dans calculateTotal()
-        let total = prix; // Stockage du prix de base
 
         if (this.currentEditIndex >= 0) {
             this.factureData.prestations[this.currentEditIndex] = { nom, type, prix };
@@ -477,7 +399,7 @@ class FactureManager {
 
         // Vider les champs
         document.getElementById('prestation-nom').value = '';
-        document.getElementById('prestation-type').value = 'pourcentage';
+        document.getElementById('prestation-type').value = '';
         document.getElementById('prestation-prix').value = '';
 
         this.updateTotal();
@@ -488,7 +410,7 @@ class FactureManager {
     editPrestation(index) {
         const prestation = this.factureData.prestations[index];
         document.getElementById('prestation-nom').value = prestation.nom;
-        document.getElementById('prestation-type').value = prestation.type || 'pourcentage';
+        document.getElementById('prestation-type').value = prestation.type || 'prestation';
         document.getElementById('prestation-prix').value = prestation.prix;
         this.currentEditIndex = index;
     }
@@ -514,7 +436,7 @@ class FactureManager {
             totalContainer.innerHTML = this.renderTotal();
         }
         
-        // MARQUEUR: Assurer que factureManager est disponible globalement
+        // Exposer l'instance aux gestionnaires d'événements en ligne.
         if (typeof window !== 'undefined') {
             window.factureManager = this;
         }
@@ -527,32 +449,32 @@ class FactureManager {
 
     // Générer le PDF
     async generatePDF() {
-        const { ipcRenderer } = require('electron');
-        const path = require('path');
-        const os = require('os');
-        const fs = require('fs');
-        
+        if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual') {
+            this.factureData.numero = window.crmPreferences.formatManualDocumentNumber('invoice', document.getElementById('facture-numero-manuel')?.value);
+        }
+        if (!this.factureData.numero) {
+            alert('Veuillez saisir le numéro de facture.');
+            return;
+        }
+        if (!this.factureData.type) {
+            alert('Sélectionnez le type de facture.');
+            return;
+        }
+
         try {
             const factureHTML = this.generateFactureHTML();
-            
-            // Créer le dossier Factures sur le bureau
-            const desktopPath = path.join(os.homedir(), 'Desktop');
-            const facturesDir = path.join(desktopPath, 'Factures');
-            
-            if (!fs.existsSync(facturesDir)) {
-                fs.mkdirSync(facturesDir, { recursive: true });
-            }
-
             const fileName = `Facture_${this.factureData.numero}_${new Date().toISOString().split('T')[0]}.pdf`;
-            const filePath = path.join(facturesDir, fileName);
 
-            const result = await ipcRenderer.invoke('save-pdf', {
-                path: filePath,
-                html: factureHTML
+            const result = await window.crmBridge.savePdf({
+                path: fileName,
+                html: factureHTML,
+                crmAssociation: window.crmDocumentAssociation.forExport('FACTURE', this.factureData.numero)
             });
 
             if (result.success) {
-                alert(`Facture générée avec succès !\nSauvegardée dans : ${filePath}`);
+                alert(window.crmDocumentAssociation.exportMessage('Facture', result));
+            } else if (result.cancelled) {
+                return;
             } else {
                 alert('Erreur lors de la génération du PDF');
             }
@@ -563,24 +485,17 @@ class FactureManager {
 
     // Générer le HTML de la facture pour PDF
     generateFactureHTML() {
-        const finalTotal = this.calculateTotal(); // Le calcul est déjà correct dans calculateTotal()
-        
-        // MARQUEUR: Calcul du total brut pour affichage (somme de tous les prix de base)
-        const totalBrut = this.factureData.prestations.reduce((sum, p) => sum + p.prix, 0);
-
-        // Logo simple (même que devis)
-        const logoBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        const total = this.calculateTotal();
 
         return `
         <!DOCTYPE html>
         <html>
         <head>
             <meta charset="utf-8">
-            <title>Facture ${this.factureData.numero}</title>
+            <title>Facture ${window.escapeHtml(this.factureData.numero)}</title>
             <style>
                 body { font-family: Arial, sans-serif; margin: 0; padding: 20px; color: #333; }
                 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #007cba; padding-bottom: 20px; }
-                .logo { max-width: 150px; max-height: 80px; }
                 .title { color: #007cba; font-size: 28px; font-weight: bold; }
                 .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
                 .info-section h3 { color: #007cba; border-bottom: 1px solid #007cba; padding-bottom: 5px; }
@@ -594,140 +509,87 @@ class FactureManager {
                 .total-final { font-weight: bold; font-size: 18px; color: #007cba; border-top: 2px solid #007cba; padding-top: 10px; }
                 .mentions-legales { font-size: 10px; color: #666; margin-top: 30px; border-top: 1px solid #ddd; padding-top: 15px; }
                 .prestation-type { font-size: 0.9em; color: #666; font-style: italic; }
+                ${window.crmPreferences.documentTemplateCSS()}
             </style>
         </head>
-        <body>
+        <body class="document-design-${window.crmPreferences.documentStyle('invoice')}">
             <div class="header">
-                <img src="${logoBase64}" alt="Logo" class="logo">
+                ${window.crmPreferences.documentLogo()}
                 <div class="title">FACTURE</div>
             </div>
 
             <div class="facture-details">
-                <div><strong>Numéro:</strong> ${this.factureData.numero}</div>
-                <div><strong>Date:</strong> ${this.factureData.date}</div>
-                <div><strong>Échéance:</strong> ${this.factureData.dateEcheance}</div>
-                <div><strong>Type:</strong> ${this.getTypeLabel()}</div>
+                <div><strong>Numéro:</strong> ${window.escapeHtml(this.factureData.numero)}</div>
+                <div><strong>Date:</strong> ${window.escapeHtml(this.factureData.date)}</div>
+                ${this.factureData.dateEcheance ? `<div><strong>Échéance:</strong> ${window.escapeHtml(new Date(`${this.factureData.dateEcheance}T00:00:00`).toLocaleDateString(window.crmPreferences.locale()))}</div>` : ''}
+                <div><strong>Type:</strong> ${window.escapeHtml(this.getTypeLabel())}</div>
             </div>
 
             ${this.hasReferences() ? `
             <div style="margin-bottom: 20px;">
                 <strong>Références:</strong>
-                ${this.factureData.references.devis ? `<div>Devis: ${this.factureData.references.devis}</div>` : ''}
-                ${this.factureData.references.contrat ? `<div>Contrat: ${this.factureData.references.contrat}</div>` : ''}
-                ${this.factureData.references.cahierCharges ? `<div>Cahier des charges: ${this.factureData.references.cahierCharges}</div>` : ''}
+                ${this.factureData.references.devis ? `<div>Devis: ${window.escapeHtml(this.factureData.references.devis)}</div>` : ''}
+                ${this.factureData.references.contrat ? `<div>Contrat: ${window.escapeHtml(this.factureData.references.contrat)}</div>` : ''}
+                ${this.factureData.references.cahierCharges ? `<div>Cahier des charges: ${window.escapeHtml(this.factureData.references.cahierCharges)}</div>` : ''}
             </div>
             ` : ''}
 
             <div class="info-grid">
                 <div class="info-section">
                     <h3>EXPÉDITEUR</h3>
-                    <div>${this.factureData.expediteur.nom || ''}</div>
-                    <div>${this.factureData.expediteur.adresse || ''}</div>
-                    <div>${this.factureData.expediteur.email || ''}</div>
-                    <div>${this.factureData.expediteur.telephone || ''}</div>
-                    ${this.factureData.expediteur.siret ? `<div><strong>SIRET:</strong> ${this.factureData.expediteur.siret}</div>` : ''}
+                    <div>${window.escapeHtml(this.factureData.expediteur.nom || '')}</div>
+                    <div>${window.escapeHtml(this.factureData.expediteur.adresse || '')}</div>
+                    <div>${window.escapeHtml(this.factureData.expediteur.email || '')}</div>
+                    <div>${window.escapeHtml(this.factureData.expediteur.telephone || '')}</div>
+                    ${this.factureData.expediteur.siret ? `<div><strong>Identifiant d'entreprise :</strong> ${window.escapeHtml(this.factureData.expediteur.siret)}</div>` : ''}
+                    ${this.factureData.expediteur.vatNumber ? `<div><strong>Numéro de TVA :</strong> ${window.escapeHtml(this.factureData.expediteur.vatNumber)}</div>` : ''}
                 </div>
                 <div class="info-section">
                     <h3>DESTINATAIRE</h3>
-                    <div>${this.factureData.destinataire.nom || ''}</div>
-                    <div>${this.factureData.destinataire.adresse || ''}</div>
-                    <div>${this.factureData.destinataire.email || ''}</div>
-                    <div>${this.factureData.destinataire.telephone || ''}</div>
-                    ${this.factureData.destinataire.siret ? `<div><strong>SIRET:</strong> ${this.factureData.destinataire.siret}</div>` : ''}
+                    <div>${window.escapeHtml(this.factureData.destinataire.nom || '')}</div>
+                    <div>${window.escapeHtml(this.factureData.destinataire.adresse || '')}</div>
+                    <div>${window.escapeHtml(this.factureData.destinataire.email || '')}</div>
+                    <div>${window.escapeHtml(this.factureData.destinataire.telephone || '')}</div>
+                    ${this.factureData.destinataire.siret ? `<div><strong>Identifiant d'entreprise :</strong> ${window.escapeHtml(this.factureData.destinataire.siret)}</div>` : ''}
                 </div>
             </div>
 
             <table class="prestations-table">
                 <thead>
-                    ${this.factureData.type === 'ACMP' ? `
                     <tr>
-                        <th style="text-align: left; padding: 12px; border-bottom: 2px solid #667eea; width: 60%;">Description</th>
-                        <th style="text-align: right; padding: 12px; border-bottom: 2px solid #667eea; width: 20%;">Prix de base</th>
-                        <th style="text-align: right; padding: 12px; border-bottom: 2px solid #667eea; width: 20%;">Montant facturé</th>
+                        <th style="text-align: left; padding: 12px; border-bottom: 2px solid #667eea;">Catégorie</th>
+                        <th style="text-align: left; padding: 12px; border-bottom: 2px solid #667eea;">Description</th>
+                        <th style="text-align: right; padding: 12px; border-bottom: 2px solid #667eea;">Montant</th>
                     </tr>
-                    ` : `
-                    <tr>
-                        <th style="text-align: left; padding: 12px; border-bottom: 2px solid #667eea; width: 50%;">Nom de la prestation</th>
-                        <th style="text-align: right; padding: 12px; border-bottom: 2px solid #667eea; width: 25%;">Montant total</th>
-                        <th style="text-align: right; padding: 12px; border-bottom: 2px solid #667eea; width: 25%;">Acompte versé</th>
-                    </tr>
-                    `}
                 </thead>
                 <tbody>
-                    ${this.factureData.prestations.map(p => {
-                        let description = p.nom;
-                        let displayTotal = p.prix;
-                        let acompteVerse = 0;
-                        
-                        if (this.factureData.type === 'ACMP') {
-                            // FACTURE D'ACOMPTE
-                            if (p.type === 'pourcentage') { // VARIABLE
-                                displayTotal = p.prix * 0.30;
-                                description += ' <span style="color: #667eea; font-size: 0.9em;">(Acompte 30%)</span>';
-                            } else if (p.type === 'fixe') { // FIXE
-                                displayTotal = p.prix;
-                                description += ' <span style="color: #10b981; font-size: 0.9em;">(Frais fixe)</span>';
-                            }
-                            
-                            return `
-                            <tr style="border-bottom: 1px solid #e5e7eb;">
-                                <td style="padding: 12px; vertical-align: top;">${description}</td>
-                                <td style="padding: 12px; text-align: right; color: #6b7280;">${p.prix.toFixed(2)} €</td>
-                                <td style="padding: 12px; text-align: right; font-weight: bold; color: #111827;">${displayTotal.toFixed(2)} €</td>
-                            </tr>
-                            `;
-                        } else {
-                            // FACTURE FINALE - Affichage Nom | Montant total | Acompte
-                            if (p.type === 'pourcentage') { // VARIABLE
-                                acompteVerse = p.prix * 0.30;
-                            } else if (p.type === 'fixe') { // FIXE
-                                acompteVerse = p.prix;
-                            }
-                            
-                            return `
-                            <tr style="border-bottom: 1px solid #e5e7eb;">
-                                <td style="padding: 12px; vertical-align: top;">${description}</td>
-                                <td style="padding: 12px; text-align: right; font-weight: bold; color: #111827;">${p.prix.toFixed(2)} €</td>
-                                <td style="padding: 12px; text-align: right; color: #10b981; font-weight: bold;">${acompteVerse.toFixed(2)} €</td>
-                            </tr>
-                            `;
-                        }
-                    }).join('')}
+                    ${this.factureData.prestations.map(p => `
+                    <tr style="border-bottom: 1px solid #e5e7eb;">
+                        <td style="padding: 12px;">${p.type === 'frais' ? 'Frais complémentaire' : 'Prestation'}</td>
+                        <td style="padding: 12px;">${window.escapeHtml(p.nom)}</td>
+                        <td style="padding: 12px; text-align: right;">${window.escapeHtml(window.crmPreferences.formatCurrency(p.prix))}</td>
+                    </tr>
+                    `).join('')}
                 </tbody>
             </table>
 
             <div class="total-section">
-                ${this.factureData.type === 'ACMP' ? `
-                <div class="total-line">Total HT des prestations: ${totalBrut.toFixed(2)}€</div>
-                <div class="total-final">TOTAL À PAYER (ACOMPTE): ${finalTotal.toFixed(2)}€</div>
-                ` : `
-                <div class="total-line">Total HT des prestations: ${totalBrut.toFixed(2)}€</div>
-                <div class="total-line">Acompte déjà versé: ${(totalBrut - finalTotal).toFixed(2)}€</div>
-                <div class="total-final">SOLDE RESTANT À PAYER: ${finalTotal.toFixed(2)}€</div>
-                `}
+                <div class="total-final">TOTAL À PAYER : ${window.escapeHtml(window.crmPreferences.formatCurrency(total))}</div>
             </div>
 
             ${this.factureData.banque.rib ? `
             <div class="info-section">
                 <h3>INFORMATIONS BANCAIRES</h3>
-                <div><strong>RIB/IBAN:</strong> ${this.factureData.banque.rib}</div>
-                <div><strong>Banque:</strong> ${this.factureData.banque.nomBanque}</div>
-                <div><strong>Titulaire:</strong> ${this.factureData.banque.titulaire}</div>
+                <div><strong>RIB/IBAN:</strong> ${window.escapeHtml(this.factureData.banque.rib)}</div>
+                <div><strong>Banque:</strong> ${window.escapeHtml(this.factureData.banque.nomBanque)}</div>
+                <div><strong>Titulaire:</strong> ${window.escapeHtml(this.factureData.banque.titulaire)}</div>
             </div>
             ` : ''}
 
             <div class="mentions-legales">
-                <p><strong>MENTIONS LÉGALES OBLIGATOIRES:</strong></p>
-                <p><strong>TVA non applicable, art. 293 B du CGI</strong> (Auto-entrepreneur)</p>
-                <p><strong>Conditions de règlement:</strong> Paiement à réception de facture, net sans escompte.</p>
-                ${this.factureData.type !== 'ACMP' ? `
-                <p><strong>Pénalités de retard:</strong> En cas de retard de paiement, des pénalités de retard au taux de 3 fois le taux d'intérêt légal seront appliquées, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40€ (articles L441-3 et L441-6 du Code de commerce).</p>
-                ` : ''}
-                ${this.factureData.type === 'ACMP' && this.factureData.penaliteAnnulation ? `
-                <p><strong>CLAUSE D'ANNULATION POUR ACOMPTE:</strong> En cas de non-paiement avant l'échéance (${this.factureData.dateEcheance}), le contrat n° ${this.factureData.references.contrat} sera automatiquement annulé et le client devra s'acquitter d'une amende d'annulation de ${this.factureData.penaliteAnnulation}€ conformément aux conditions contractuelles.</p>
-                ` : ''}
-                <p><strong>Escompte:</strong> Aucun escompte ne sera accordé en cas de paiement anticipé.</p>
-                <p>Dispensé d'immatriculation au registre du commerce et des sociétés (RCS) et au répertoire des métiers (RM).</p>
+                <p><strong>Mentions complémentaires :</strong></p>
+                <p>${window.escapeHtml(this.factureData.mentionsComplementaires || '')}</p>
+                <p>Vérifiez les mentions réglementaires applicables avant émission.</p>
             </div>
         </body>
         </html>
@@ -743,6 +605,13 @@ class FactureManager {
 
     // Aperçu de la facture
     previewFacture() {
+        if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual') {
+            this.factureData.numero = window.crmPreferences.formatManualDocumentNumber('invoice', document.getElementById('facture-numero-manuel')?.value);
+        }
+        if (!this.factureData.numero) {
+            alert('Veuillez saisir le numéro de facture.');
+            return;
+        }
         const html = this.generateFactureHTML();
         const newWindow = window.open('', '_blank');
         newWindow.document.write(html);
@@ -753,19 +622,28 @@ class FactureManager {
     resetFacture() {
         if (confirm('Êtes-vous sûr de vouloir réinitialiser la facture ? Toutes les données seront perdues.')) {
             this.factureData = {
-                numero: this.generateFactureNumber(),
-                date: new Date().toLocaleDateString('fr-FR'),
-                dateEcheance: this.calculateEcheance(),
-                type: 'ACMP',
-                clientType: 'B2C',
+                numero: '',
+                date: new Date().toLocaleDateString(window.crmPreferences.locale()),
+                dateEcheance: window.crmPreferences.paymentDueDate(),
+                type: '',
+                clientType: '',
                 references: { devis: '', contrat: '', cahierCharges: '' },
-                expediteur: {},
+                expediteur: {
+                    nom: window.crmPreferences.company().name || '',
+                    dirigeant: window.crmPreferences.company().contactName || '',
+                    adresse: window.crmPreferences.company().address || '',
+                    telephone: window.crmPreferences.company().phone || '',
+                    email: window.crmPreferences.company().email || '',
+                    siret: window.crmPreferences.company().siret || '',
+                    vatNumber: window.crmPreferences.company().vatNumber || ''
+                },
                 destinataire: {},
                 banque: { rib: '', nomBanque: '', titulaire: '' },
                 prestations: [],
                 total: 0,
-                penaliteAnnulation: ''
+                mentionsComplementaires: ''
             };
+            this.factureData.numero = this.generateFactureNumber();
             this.prestations = [];
             this.currentEditIndex = -1;
             this.render();
