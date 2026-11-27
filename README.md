@@ -2,36 +2,36 @@
 
 ![Viarizon One](src/assets/Viarizon%20One-Photoroom.png)
 
-**Viarizon One** is a Windows desktop CRM for managing customers, prospects, projects, commercial documents, and follow-up in one place. It is built with Electron, JavaScript, Express, and interchangeable data stores.
+**Viarizon One** est un CRM de bureau pour Windows qui regroupe la gestion des clients, prospects, projets, documents commerciaux et relances. L’application est développée avec Electron, JavaScript et Express, et propose plusieurs moteurs de stockage.
 
 | | |
 | --- | --- |
-| Product version | 27.1 |
-| Build name | Northstar27.1 |
-| Platform | Windows x64 (portable build) |
-| Data stores | JSON, SQLite, MySQL / MariaDB |
+| Version du logiciel | 27.1 |
+| Nom du build | Northstar27.1 |
+| Plateforme | Windows x64 (version portable) |
+| Stockages | JSON, SQLite, MySQL / MariaDB |
 
-## Features
+## Fonctionnalités
 
-- Customer and prospect records for B2B and B2C, including multiple contacts and addresses.
-- Configurable sales pipeline, activities, tasks, deadlines, and a dashboard for upcoming and overdue work.
-- Project tracking with customer links, status, dates, budget, and document references.
-- Quote, invoice, contract, and specification document creators, with PDF preview and export.
-- CRM drafts, document numbering, invoice payment tracking, and credit-note drafts based on issued invoices.
-- Shared product and service catalog, reusable contract-clause library, and company profile settings.
-- Search, server-side filtering and pagination, CSV import preview/export, PDF file storage, and archival/restore workflows.
-- Light and dark themes, compact or comfortable density, and user-level preferences.
+- Gestion des clients et prospects B2B et B2C, avec plusieurs contacts et adresses.
+- Pipeline commercial configurable, activités, tâches, échéances et tableau de bord de suivi.
+- Suivi des projets : client associé, statut, dates, budget et références documentaires.
+- Création, aperçu PDF et export de devis, factures, contrats et cahiers des charges.
+- Brouillons CRM, numérotation documentaire, suivi des paiements et création d’avoirs à partir de factures émises.
+- Catalogue partagé de produits et prestations, bibliothèque de clauses réutilisables et profil d’entreprise.
+- Recherche, filtres et pagination côté serveur, import CSV avec aperçu, export CSV, stockage PDF et archivage/restauration.
+- Thèmes clair et sombre, densité compacte ou confortable, préférences utilisateur.
 
-## Download
+## Téléchargement
 
-The portable Windows build is produced as `Viarizon-One-Portable.exe` in `portable/`. To create it locally, follow the build instructions below. GitHub Actions also runs the test suite and Windows packaging workflow for pushes and pull requests.
+Le build portable Windows est généré sous le nom `Viarizon-One-Portable.exe` dans le dossier `portable/`. Pour le créer localement, suivez les instructions de compilation ci-dessous. GitHub Actions exécute également les tests et la génération du paquet Windows à chaque push et pull request.
 
-## Requirements
+## Prérequis
 
-- Windows 10 or later (x64)
-- Node.js and npm for development or local packaging
+- Windows 10 ou version ultérieure (x64)
+- Node.js et npm pour le développement ou la compilation locale
 
-## Getting started
+## Installation et démarrage
 
 ```bash
 git clone https://github.com/Tellier-Neo/Viarizon-Suite-ITN.git
@@ -40,83 +40,83 @@ npm install
 npm start
 ```
 
-The application starts with a local JSON profile by default. Choose or change the active data store from **Settings → Data storage**.
+Par défaut, l’application démarre avec un profil JSON local. Le moteur de stockage actif se choisit dans **Paramètres → Stockage des données**.
 
-### Build the portable Windows app
+### Générer le paquet portable Windows
 
 ```bash
 npm run build
 ```
 
-The portable executable is written to `portable/Viarizon-One-Portable.exe`. The Windows icon and product branding are configured in `package.json` and `src/assets/`.
+L’exécutable portable est créé dans `portable/Viarizon-One-Portable.exe`. L’icône Windows et l’identité visuelle du produit sont configurées dans `package.json` et `src/assets/`.
 
-### Run the automated checks
+### Exécuter les vérifications automatisées
 
 ```bash
 npm test
 ```
 
-## Data storage
+## Stockage des données
 
-| Engine | Intended use | Notes |
+| Moteur | Usage prévu | Remarques |
 | --- | --- | --- |
-| JSON | Single computer | Atomic file writes and locking; not intended for concurrent multi-computer writes. |
-| SQLite | Single computer | Local relational database with versioned schema migrations. |
-| MySQL / MariaDB | Shared or business database | Remote connections require TLS. Use a least-privilege database account. |
+| JSON | Un seul poste | Écritures atomiques et verrouillage ; ne convient pas aux écritures simultanées depuis plusieurs postes. |
+| SQLite | Un seul poste | Base relationnelle locale avec migrations de schéma versionnées. |
+| MySQL / MariaDB | Base partagée ou d’entreprise | Les connexions distantes nécessitent TLS. Utilisez un compte à privilèges limités. |
 
-Storage configuration, connection testing, data transfer, backup export, and restore are available in the application settings. A transfer copies and validates data without automatically deleting the source. Backups can include personal customer data and stored PDFs; protect them accordingly. Do not use a synchronized folder as a multi-writer database for JSON or SQLite.
+Les paramètres de stockage permettent de tester une connexion, transférer les données, exporter une sauvegarde et restaurer un profil vide. Un transfert copie et vérifie les données sans supprimer automatiquement la source. Les sauvegardes peuvent contenir des données personnelles et des PDF : protégez-les en conséquence. N’utilisez pas un dossier synchronisé comme base multi-écriture pour JSON ou SQLite.
 
-The local Express API binds to `127.0.0.1` on an ephemeral port and requires a per-launch token. MySQL credentials configured through the Windows application are protected using Electron's secure storage where available.
+L’API Express locale écoute sur `127.0.0.1`, sur un port éphémère, et exige un jeton renouvelé à chaque lancement. Les identifiants MySQL configurés dans l’application Windows sont protégés au moyen du stockage sécurisé d’Electron lorsque celui-ci est disponible.
 
-### User data and shared settings
+### Données utilisateur et paramètres partagés
 
-Appearance preferences are stored in the Electron user-data directory. The active storage profile is kept separately there. Company profile, document preferences, numbering, catalog entries, and the contract-clause library are stored in the selected CRM database so that installations using the same database can share them.
+Les préférences d’apparence sont conservées dans le dossier de données utilisateur d’Electron. Le profil de stockage y est conservé séparément. Le profil d’entreprise, les paramètres documentaires, la numérotation, le catalogue et la bibliothèque de clauses sont stockés dans la base CRM active. Les installations connectées à cette même base partagent ces paramètres.
 
-## Documents and numbering
+## Documents et numérotation
 
-The document generators can reserve numbers from a central registry that is also used when CRM drafts are issued. Available formats include sequential, calendar-based, fiscal-year, random, and manual numbering, with optional prefixes. Generated drafts can be saved to a customer and optionally linked to a project; exported PDFs can also be archived in the CRM.
+Les générateurs réservent leurs numéros dans un registre central, également utilisé lors de l’émission des brouillons CRM. Les modes disponibles sont séquentiel, année civile, exercice fiscal, aléatoire et manuel, avec préfixe facultatif. Les brouillons des générateurs peuvent être enregistrés dans le CRM et associés à un client et, si besoin, à un projet. Les PDF exportés peuvent aussi être archivés dans le CRM.
 
-Invoices support partial and full payment records. An issued invoice can be used to create a credit-note draft with its original lines. Issued documents are locked against editing.
+Les factures prennent en charge les paiements partiels ou complets. Une facture émise peut servir à créer un brouillon d’avoir qui reprend ses lignes. Un document émis ne peut plus être modifié.
 
-Document templates are generic and configurable. Review the fields, taxes, and required wording for each use case. The application does not certify legal, tax, or electronic-invoicing compliance.
+Les modèles de documents sont génériques et configurables. Vérifiez les champs, taxes et mentions requis selon chaque situation. L’application ne certifie pas la conformité juridique, fiscale ou à la facturation électronique.
 
-## Project structure
+## Structure du projet
 
 ```text
 src/
-├── assets/              # Application PNG and Windows icon
-├── storage/             # JSON, SQLite, and MySQL/MariaDB adapters and schema
-├── main.js              # Electron main process, windows, and PDF handling
-├── preload.js           # Restricted renderer-to-main API
-├── server.js            # Authenticated local CRM API
-├── main.html             # Application shell and navigation
-├── page-main.js          # Module routing and dashboard
-├── clientdatabase.js     # Customers, projects, drafts, files, and CRM views
-├── storage-settings.js   # Preferences, storage, catalog, and shared clauses
-├── devis.js              # Quote creator
-├── facture.js            # Invoice creator
-├── contrats.js           # Contract creator
-└── cahiercharges.js      # Specification document creator
+├── assets/              # Logo PNG et icône Windows
+├── storage/             # Adaptateurs et schémas JSON, SQLite, MySQL/MariaDB
+├── main.js              # Processus Electron, fenêtres et génération PDF
+├── preload.js           # API restreinte entre l’interface et Electron
+├── server.js            # API CRM locale protégée
+├── main.html             # Structure et navigation de l’application
+├── page-main.js          # Navigation entre modules et tableau de bord
+├── clientdatabase.js     # Clients, projets, brouillons, fichiers et vues CRM
+├── storage-settings.js   # Préférences, stockage, catalogue et clauses partagées
+├── devis.js              # Créateur de devis
+├── facture.js            # Créateur de factures
+├── contrats.js           # Créateur de contrats
+└── cahiercharges.js      # Créateur de cahiers des charges
 ```
 
-## Security and privacy
+## Sécurité et confidentialité
 
-- Viarizon One does not provide application user accounts or per-person roles. Shared database access follows the configured database account's permissions.
-- Keep database credentials, backups, customer records, and exported PDFs in protected locations.
-- The application API is intended for local use and should not be exposed to a network.
-- The repository's generic contract clauses and document templates are editable starting points, not legal advice.
+- Viarizon One ne propose pas de comptes applicatifs ni de rôles individuels. L’accès partagé à la base dépend des droits du compte de base de données configuré.
+- Conservez les identifiants de base de données, sauvegardes, dossiers clients et PDF exportés dans des emplacements protégés.
+- L’API de l’application est prévue pour un usage local et ne doit pas être exposée au réseau.
+- Les clauses et modèles génériques du dépôt sont des bases modifiables, pas des conseils juridiques.
 
-## Known limitations
+## Limites connues
 
-- The primary release target is Windows x64. Other operating systems are not release acceptance targets.
-- MySQL / MariaDB compatibility should be validated against the actual server version and deployment configuration.
-- Legal and tax wording, retention policies, privacy notices, and regulated invoicing requirements require review by qualified professionals for the intended jurisdiction.
-- Code signing requires the publisher's own certificate and is not included in the build configuration.
+- La cible principale de publication est Windows x64. Les autres systèmes ne font pas partie des critères de publication de cette version.
+- La compatibilité MySQL / MariaDB doit être vérifiée avec la version de serveur et la configuration réellement utilisées.
+- Les mentions juridiques et fiscales, règles de conservation, notices de confidentialité et exigences de facturation réglementée doivent être revues par des professionnels compétents pour le contexte visé.
+- La signature du code nécessite le certificat du propriétaire et n’est pas incluse dans la configuration de build.
 
-## Contributing
+## Contribuer
 
-Changes should preserve the storage-adapter contract and include automated coverage for API or persistence behavior. Run `npm test` before submitting a pull request. The CI workflow runs tests and builds the Windows portable application.
+Les modifications doivent préserver le contrat des adaptateurs de stockage et ajouter des tests automatisés pour les évolutions de l’API ou de la persistance. Exécutez `npm test` avant de soumettre une pull request. Le workflow CI lance les tests et génère le paquet Windows portable.
 
-## License
+## Licence
 
-No open-source license has been selected yet. Unless a license is added to this repository, all rights remain with the copyright holder.
+Aucune licence open source n’a été choisie pour le moment. En l’absence de licence ajoutée au dépôt, tous les droits restent réservés au titulaire des droits d’auteur.
