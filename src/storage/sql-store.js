@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { mysqlMigrations, sqliteMigrations } = require('./schema');
 const { validateState } = require('./json-store');
-const { DEFAULT_PREFIXES, formatDocumentNumber, calculateDocumentTotalMinor } = require('./document-numbering');
+const { DEFAULT_PREFIXES, formatDocumentNumber, formatConfiguredDocumentNumber, calculateDocumentTotalMinor } = require('./document-numbering');
 
 const MIGRATION_TABLE = 'app_schema_migrations';
 
@@ -38,6 +38,28 @@ class SqlStore {
     if (this.dialect === 'mysql' && !applied.has(2)) {
       await this.migrateLegacyMysqlTables();
       await this.execute(`INSERT INTO ${MIGRATION_TABLE} (version) VALUES (2)`);
+    }
+    if (!applied.has(3)) {
+      if (this.dialect === 'sqlite') {
+        await this.execute(`CREATE TABLE IF NOT EXISTS document_number_reservations (
+          document_type TEXT NOT NULL,
+          number TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (document_type, number)
+        )`);
+        await this.execute(`INSERT OR IGNORE INTO document_number_reservations (document_type, number)
+          SELECT document_type, number FROM documents WHERE number IS NOT NULL AND number <> ''`);
+      } else {
+        await this.execute(`CREATE TABLE IF NOT EXISTS document_number_reservations (
+          document_type VARCHAR(32) NOT NULL,
+          number VARCHAR(128) NOT NULL,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (document_type, number)
+        ) ENGINE=InnoDB`);
+        await this.execute(`INSERT IGNORE INTO document_number_reservations (document_type, number)
+          SELECT document_type, number FROM documents WHERE number IS NOT NULL AND number <> ''`);
+      }
+      await this.execute(`INSERT INTO ${MIGRATION_TABLE} (version) VALUES (3)`);
     }
     await this.seedDefaults();
   }
@@ -889,7 +911,123 @@ class SqlStore {
     return true;
   }
 
-  async issueDocument(id) {
+  async getSetting(key, fallback = null) {
+    const rows = await this.query('SELECT value_json FROM app_settings WHERE setting_key = ?', [key]);
+    return rows.length ? parseJson(rows[0].value_json, fallback) : fallback;
+  }
+
+  async setSetting(key, value) {
+    const sql = this.dialect === 'sqlite'
+      ? `INSERT INTO app_settings (setting_key, value_json) VALUES (?, ?)
+         ON CONFLICT(setting_key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`
+      : `INSERT INTO app_settings (setting_key, value_json) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE value_json = VALUES(value_json), updated_at = CURRENT_TIMESTAMP`;
+    await this.execute(sql, [key, JSON.stringify(value)]);
+    return true;
+  }
+
+  async setSettings(entries) {
+    if (!entries.length) return true;
+    for (let index = 0; index < entries.length; index += 300) {
+      const batch = entries.slice(index, index + 300);
+      const values = batch.flatMap(({ key, value }) => [key, JSON.stringify(value)]);
+      const pairs = batch.map(() => '(?, ?)').join(', ');
+      const sql = this.dialect === 'sqlite'
+        ? `INSERT INTO app_settings (setting_key, value_json) VALUES ${pairs}
+           ON CONFLICT(setting_key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`
+        : `INSERT INTO app_settings (setting_key, value_json) VALUES ${pairs}
+           ON DUPLICATE KEY UPDATE value_json = VALUES(value_json), updated_at = CURRENT_TIMESTAMP`;
+      await this.execute(sql, values);
+    }
+    return true;
+  }
+
+  async listSettings(prefix = '') {
+    const rows = await this.query('SELECT setting_key, value_json FROM app_settings');
+    return rows
+      .filter(row => row.setting_key.startsWith(prefix))
+      .map(row => ({ key: row.setting_key, value: parseJson(row.value_json, null) }));
+  }
+
+  async deleteSetting(key) {
+    const result = await this.execute('DELETE FROM app_settings WHERE setting_key = ?', [key]);
+    return result.affectedRows > 0;
+  }
+
+  async reserveDocumentNumber(type, config, issueDate = new Date()) {
+    if (!this.driver.transaction) throw new Error('Transactions de stockage indisponibles.');
+    return this.driver.transaction(async transaction => {
+      const date = issueDate instanceof Date ? issueDate : new Date(`${String(issueDate).slice(0, 10)}T00:00:00`);
+      if (Number.isNaN(date.getTime())) throw new Error('Date de numérotation invalide.');
+      const mode = config.mode || 'yearly';
+      const insertReservation = this.dialect === 'sqlite'
+        ? 'INSERT OR IGNORE INTO document_number_reservations (document_type, number) VALUES (?, ?)'
+        : 'INSERT IGNORE INTO document_number_reservations (document_type, number) VALUES (?, ?)';
+      const reserve = async number => {
+        const duplicate = await transaction.query(
+          `SELECT 1 FROM document_number_reservations WHERE document_type = ? AND LOWER(number) = LOWER(?)
+           UNION ALL SELECT 1 FROM documents WHERE document_type = ? AND LOWER(number) = LOWER(?) LIMIT 1`,
+          [type, number, type, number]
+        );
+        if (duplicate.length) return false;
+        const result = await transaction.execute(insertReservation, [type, number]);
+        return Number(result.affectedRows) === 1;
+      };
+      if (mode === 'random') {
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+          const number = formatConfiguredDocumentNumber({ ...config, mode, date });
+          if (await reserve(number)) return number;
+        }
+        throw new Error('Impossible de réserver un numéro de document aléatoire.');
+      }
+      const year = String(date.getFullYear());
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const fiscalMonth = Number(config.fiscalYearStartMonth) || 1;
+      const fiscalYear = date.getMonth() + 1 >= fiscalMonth ? year : String(date.getFullYear() - 1);
+      const period = mode === 'yearly' ? year : mode === 'fiscal' ? `FY${fiscalYear}` : mode === 'monthly' ? `${year}${month}` : mode === 'daily' ? `${year}${month}${day}` : 'all';
+      const sequenceKey = `generator:${type}:${mode}:${period}`;
+      const insertSequence = this.dialect === 'sqlite'
+        ? 'INSERT OR IGNORE INTO number_sequences (sequence_key, prefix, next_value) VALUES (?, ?, 1)'
+        : 'INSERT IGNORE INTO number_sequences (sequence_key, prefix, next_value) VALUES (?, ?, 1)';
+      await transaction.execute(insertSequence, [sequenceKey, config.prefixEnabled === false ? '' : config.prefix || '']);
+      const lock = this.dialect === 'mysql' ? ' FOR UPDATE' : '';
+      const rows = await transaction.query(
+        `SELECT next_value AS nextValue FROM number_sequences WHERE sequence_key = ?${lock}`,
+        [sequenceKey]
+      );
+      let nextValue = Number(rows[0]?.nextValue || 1);
+      let number;
+      while (!await reserve(number = formatConfiguredDocumentNumber({ ...config, mode, date, value: nextValue }))) {
+        nextValue += 1;
+      }
+      await transaction.execute(
+        'UPDATE number_sequences SET next_value = ?, updated_at = CURRENT_TIMESTAMP WHERE sequence_key = ?',
+        [nextValue + 1, sequenceKey]
+      );
+      return number;
+    });
+  }
+
+  async claimDocumentNumber(type, number) {
+    if (!this.driver.transaction) throw new Error('Transactions de stockage indisponibles.');
+    const normalized = String(number || '').trim();
+    if (!normalized) return false;
+    return this.driver.transaction(async transaction => {
+      const duplicate = await transaction.query(
+        `SELECT 1 FROM document_number_reservations WHERE document_type = ? AND LOWER(number) = LOWER(?)
+         UNION ALL SELECT 1 FROM documents WHERE document_type = ? AND LOWER(number) = LOWER(?) LIMIT 1`,
+        [type, normalized, type, normalized]
+      );
+      if (duplicate.length) return false;
+      const sql = this.dialect === 'sqlite'
+        ? 'INSERT OR IGNORE INTO document_number_reservations (document_type, number) VALUES (?, ?)'
+        : 'INSERT IGNORE INTO document_number_reservations (document_type, number) VALUES (?, ?)';
+      return Number((await transaction.execute(sql, [type, normalized])).affectedRows) === 1;
+    });
+  }
+
+  async issueDocument(id, reservedNumber = '') {
     if (!this.driver.transaction) throw new Error('Transactions de stockage indisponibles.');
     return this.driver.transaction(async transaction => {
       const lock = this.dialect === 'mysql' ? ' FOR UPDATE' : '';
@@ -911,29 +1049,48 @@ class SqlStore {
       );
       const prefixes = { ...DEFAULT_PREFIXES, ...parseJson(settings[0]?.value_json, {}) };
       const issueDate = document.issueDate ? toIso(document.issueDate).slice(0, 10) : new Date().toISOString().slice(0, 10);
-      const year = issueDate.slice(0, 4);
-      const sequenceKey = `${document.type}:${year}`;
-      const insertSequence = this.dialect === 'sqlite'
-        ? 'INSERT OR IGNORE INTO number_sequences (sequence_key, prefix, next_value) VALUES (?, ?, 1)'
-        : 'INSERT IGNORE INTO number_sequences (sequence_key, prefix, next_value) VALUES (?, ?, 1)';
-      await transaction.execute(insertSequence, [sequenceKey, prefixes[document.type]]);
-      const sequences = await transaction.query(
-        `SELECT prefix, next_value AS nextValue FROM number_sequences WHERE sequence_key = ?${lock}`,
-        [sequenceKey]
-      );
-      let nextValue = Number(sequences[0].nextValue);
-      let number = formatDocumentNumber(prefixes[document.type], year, nextValue);
-      while ((await transaction.query(
-        'SELECT 1 FROM documents WHERE document_type = ? AND number = ? LIMIT 1',
-        [document.type, number]
-      )).length) {
-        nextValue += 1;
+      let number = reservedNumber;
+      if (number) {
+        const claimed = await transaction.query(
+          'SELECT 1 FROM document_number_reservations WHERE document_type = ? AND LOWER(number) = LOWER(?) LIMIT 1',
+          [document.type, number]
+        );
+        const duplicate = await transaction.query(
+          'SELECT 1 FROM documents WHERE document_type = ? AND LOWER(number) = LOWER(?) AND id <> ? LIMIT 1',
+          [document.type, number, id]
+        );
+        if (!claimed.length || duplicate.length) return { conflict: true };
+      } else {
+        const year = issueDate.slice(0, 4);
+        const sequenceKey = `${document.type}:${year}`;
+        const insertSequence = this.dialect === 'sqlite'
+          ? 'INSERT OR IGNORE INTO number_sequences (sequence_key, prefix, next_value) VALUES (?, ?, 1)'
+          : 'INSERT IGNORE INTO number_sequences (sequence_key, prefix, next_value) VALUES (?, ?, 1)';
+        await transaction.execute(insertSequence, [sequenceKey, prefixes[document.type]]);
+        const sequences = await transaction.query(
+          `SELECT prefix, next_value AS nextValue FROM number_sequences WHERE sequence_key = ?${lock}`,
+          [sequenceKey]
+        );
+        let nextValue = Number(sequences[0].nextValue);
         number = formatDocumentNumber(prefixes[document.type], year, nextValue);
+        while ((await transaction.query(
+          'SELECT 1 FROM document_number_reservations WHERE document_type = ? AND LOWER(number) = LOWER(?) LIMIT 1',
+          [document.type, number]
+        )).length || (await transaction.query(
+          'SELECT 1 FROM documents WHERE document_type = ? AND LOWER(number) = LOWER(?) LIMIT 1', [document.type, number]
+        )).length) {
+          nextValue += 1;
+          number = formatDocumentNumber(prefixes[document.type], year, nextValue);
+        }
+        await transaction.execute(
+          'INSERT INTO document_number_reservations (document_type, number) VALUES (?, ?)',
+          [document.type, number]
+        );
+        await transaction.execute(
+          'UPDATE number_sequences SET prefix = ?, next_value = ?, updated_at = CURRENT_TIMESTAMP WHERE sequence_key = ?',
+          [prefixes[document.type], nextValue + 1, sequenceKey]
+        );
       }
-      await transaction.execute(
-        'UPDATE number_sequences SET prefix = ?, next_value = ?, updated_at = CURRENT_TIMESTAMP WHERE sequence_key = ?',
-        [prefixes[document.type], nextValue + 1, sequenceKey]
-      );
       await transaction.execute(
         `UPDATE documents SET number = ?, status = 'issued', issue_date = ?, issued_at = CURRENT_TIMESTAMP,
          version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,

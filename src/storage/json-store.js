@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { DEFAULT_PREFIXES, formatDocumentNumber, calculateDocumentTotalMinor } = require('./document-numbering');
+const { DEFAULT_PREFIXES, formatDocumentNumber, formatConfiguredDocumentNumber, calculateDocumentTotalMinor } = require('./document-numbering');
 
 const EMPTY_STATE = () => ({
   schemaVersion: 1,
@@ -581,7 +581,92 @@ class JsonStore {
     });
   }
 
-  async issueDocument(id) {
+  async getSetting(key, fallback = null) {
+    const state = await this.readState();
+    return Object.prototype.hasOwnProperty.call(state.settings, key) ? state.settings[key] : fallback;
+  }
+
+  async setSetting(key, value) {
+    if (typeof key !== 'string' || !key.trim()) throw new Error('Clé de paramètre invalide.');
+    return this.mutate(state => {
+      state.settings[key] = value;
+      return true;
+    });
+  }
+
+  async setSettings(entries) {
+    return this.mutate(state => {
+      for (const { key, value } of entries) state.settings[key] = value;
+      return true;
+    });
+  }
+
+  async listSettings(prefix = '') {
+    const state = await this.readState();
+    return Object.entries(state.settings)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, value]) => ({ key, value }));
+  }
+
+  async deleteSetting(key) {
+    return this.mutate(state => delete state.settings[key]);
+  }
+
+  async reserveDocumentNumber(type, config, issueDate = new Date()) {
+    return this.mutate(state => {
+      const date = issueDate instanceof Date ? issueDate : new Date(`${String(issueDate).slice(0, 10)}T00:00:00`);
+      if (Number.isNaN(date.getTime())) throw new Error('Date de numérotation invalide.');
+      const reservations = state.settings.documentNumberReservations || [];
+      const used = number => reservations.some(item => item.type === type && item.number === number) ||
+        state.documents.some(item => item.type === type && item.number === number);
+      const mode = config.mode || 'yearly';
+      if (mode === 'random') {
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+          const number = formatConfiguredDocumentNumber({ ...config, mode, date });
+          if (!used(number)) {
+            reservations.push({ type, number, createdAt: new Date().toISOString() });
+            state.settings.documentNumberReservations = reservations;
+            return number;
+          }
+        }
+        throw new Error('Impossible de réserver un numéro de document aléatoire.');
+      }
+      const year = String(date.getFullYear());
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const fiscalMonth = Number(config.fiscalYearStartMonth) || 1;
+      const fiscalYear = date.getMonth() + 1 >= fiscalMonth ? year : String(date.getFullYear() - 1);
+      const period = mode === 'yearly' ? year : mode === 'fiscal' ? `FY${fiscalYear}` : mode === 'monthly' ? `${year}${month}` : mode === 'daily' ? `${year}${month}${day}` : 'all';
+      const sequenceKey = `generator:${type}:${mode}:${period}`;
+      const sequence = state.sequences[sequenceKey] || { nextValue: 1 };
+      let number = '';
+      while (used(number = formatConfiguredDocumentNumber({ ...config, mode, date, value: sequence.nextValue }))) {
+        sequence.nextValue += 1;
+      }
+      sequence.nextValue += 1;
+      state.sequences[sequenceKey] = sequence;
+      reservations.push({ type, number, createdAt: new Date().toISOString() });
+      state.settings.documentNumberReservations = reservations;
+      return number;
+    });
+  }
+
+  async claimDocumentNumber(type, number) {
+    return this.mutate(state => {
+      const normalized = String(number || '').trim();
+      if (!normalized) return false;
+      const reservations = state.settings.documentNumberReservations || [];
+      if (reservations.some(item => item.type === type && item.number.toLowerCase() === normalized.toLowerCase()) ||
+          state.documents.some(item => item.type === type && item.number && item.number.toLowerCase() === normalized.toLowerCase())) {
+        return false;
+      }
+      reservations.push({ type, number: normalized, createdAt: new Date().toISOString() });
+      state.settings.documentNumberReservations = reservations;
+      return true;
+    });
+  }
+
+  async issueDocument(id, reservedNumber = '') {
     return this.mutate(state => {
       const document = state.documents.find(item => item.id === id && !item.archivedAt);
       if (!document) return { notFound: true };
@@ -596,19 +681,32 @@ class JsonStore {
       const prefixes = { ...DEFAULT_PREFIXES, ...(state.settings.documentNumbering || {}) };
       const sequence = state.sequences[sequenceKey] || { prefix: prefixes[document.type], nextValue: 1 };
       sequence.prefix = prefixes[document.type];
-      let number = formatDocumentNumber(sequence.prefix, year, sequence.nextValue);
-      while (state.documents.some(item => item.type === document.type && item.number === number)) {
-        sequence.nextValue += 1;
+      const reservations = state.settings.documentNumberReservations || [];
+      let number = reservedNumber;
+      if (number) {
+        const claimed = reservations.some(item => item.type === document.type && item.number.toLowerCase() === number.toLowerCase());
+        const duplicateDocument = state.documents.some(item => item.id !== id && item.type === document.type && item.number?.toLowerCase() === number.toLowerCase());
+        if (!claimed || duplicateDocument) return { conflict: true };
+      } else {
         number = formatDocumentNumber(sequence.prefix, year, sequence.nextValue);
+        while (state.documents.some(item => item.type === document.type && item.number === number) ||
+          reservations.some(item => item.type === document.type && item.number.toLowerCase() === number.toLowerCase())) {
+          sequence.nextValue += 1;
+          number = formatDocumentNumber(sequence.prefix, year, sequence.nextValue);
+        }
+        sequence.nextValue += 1;
+        state.sequences[sequenceKey] = sequence;
       }
-      sequence.nextValue += 1;
-      state.sequences[sequenceKey] = sequence;
       document.issueDate = issueDate;
       document.number = number;
       document.status = 'issued';
       document.issuedAt = new Date().toISOString();
       document.version += 1;
       document.updatedAt = document.issuedAt;
+      if (!reservations.some(item => item.type === document.type && item.number.toLowerCase() === number.toLowerCase())) {
+        reservations.push({ type: document.type, number, createdAt: document.issuedAt });
+      }
+      state.settings.documentNumberReservations = reservations;
       return { id: document.id, number, status: document.status, version: document.version };
     });
   }

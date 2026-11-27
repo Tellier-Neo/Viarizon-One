@@ -13,6 +13,13 @@ let storageError = null;
 let serverInstance = null;
 let storageDirectory = path.join(os.homedir(), '.crm-desktop');
 let storageProfile = null;
+let contractClauseWriteQueue = Promise.resolve();
+
+const SHARED_PREFERENCES_KEY = 'sharedApplicationPreferences';
+const CONTRACT_CLAUSES_KEY = 'contractClauseLibrary';
+const CONTRACT_CLAUSE_SETTING_PREFIX = 'contractClause:';
+const CONTRACT_CLAUSE_LIBRARY_INITIALIZED_KEY = 'contractClauseLibraryInitialized';
+const CONTRACT_CLAUSE_LIBRARY_RESET_KEY = 'contractClauseLibraryReset20261127';
 
 app.use('/api', (req, res, next) => {
   const origin = req.get('Origin');
@@ -67,10 +74,12 @@ function safeStorageError(error) {
     'Les connexions MySQL distantes doivent utiliser TLS.',
     'Moteur de stockage non pris en charge.',
     'Les données existantes doivent être exportées avant de changer de stockage.',
+    'Les données existantes doivent être transférées avant de changer de stockage.',
     'Le stockage cible est déjà actif.',
     'Confirmez l’initialisation du schéma avant de continuer.',
     'La restauration est autorisée uniquement dans un profil vide.',
     'Le stockage cible doit être vide pour recevoir les données.',
+    'Le stockage cible doit être vide pour recevoir les paramètres.',
     'La validation des données après transfert a échoué.',
     'Le chemin de stockage doit rester dans le dossier utilisateur de l’application.'
   ];
@@ -80,6 +89,126 @@ function safeStorageError(error) {
   if (error.code === 'ER_BAD_DB_ERROR') return 'Base de données introuvable. Vérifiez son nom et son existence.';
   if (error.code === 'ETIMEDOUT' || error.code === 'ECONNRESET') return 'Connexion interrompue ou expirée. Vérifiez le réseau et le serveur.';
   return 'Impossible de se connecter au stockage. Vérifiez sa configuration.';
+}
+
+function normalizeContractClauses(input) {
+  if (!Array.isArray(input) || input.length > 600) {
+    throw Object.assign(new Error('La bibliothèque doit contenir au maximum 600 clauses.'), { status: 400 });
+  }
+  const ids = new Set();
+  return input.map((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw Object.assign(new Error(`Clause ${index + 1} invalide.`), { status: 400 });
+    }
+    let id = optionalString(item.id, `Identifiant de clause ${index + 1}`, 110)
+      .replace(/[^A-Za-z0-9._:-]/g, '-');
+    const nom = optionalString(item.nom ?? item.name, `Nom de clause ${index + 1}`, 255);
+    const texte = optionalString(item.texte ?? item.text, `Texte de clause ${index + 1}`, 16000);
+    const category = optionalString(item.category ?? item.categorie, `Catégorie de clause ${index + 1}`, 120) || 'Général';
+    const rawNature = item.nature ?? item.kind ?? item.type;
+    const nature = ['anti-clause', 'anti_clause', 'anti'].includes(String(rawNature || '').toLowerCase())
+      ? 'anti-clause'
+      : 'clause';
+    let clientType = item.clientType ?? item.audience;
+    if (!['Commun', 'B2B', 'B2C'].includes(clientType)) {
+      const upperName = nom.toUpperCase();
+      clientType = upperName.includes('(B2B)') ? 'B2B' : upperName.includes('(B2C)') ? 'B2C' : 'Commun';
+    }
+    if (!id) id = crypto.randomUUID();
+    if (!nom || !texte) {
+      throw Object.assign(new Error(`Le nom et le texte de la clause ${index + 1} sont obligatoires.`), { status: 400 });
+    }
+    if (ids.has(id)) throw Object.assign(new Error(`Identifiant de clause en double : ${id}.`), { status: 400 });
+    ids.add(id);
+    return { id, nom, texte, category, nature, clientType };
+  });
+}
+
+async function getContractClauses() {
+  const store = getStorage();
+  if (!await store.getSetting(CONTRACT_CLAUSE_LIBRARY_RESET_KEY, false)) {
+    const existing = await store.listSettings(CONTRACT_CLAUSE_SETTING_PREFIX);
+    for (const entry of existing) await store.deleteSetting(entry.key);
+    await store.deleteSetting(CONTRACT_CLAUSES_KEY);
+    await store.deleteSetting(CONTRACT_CLAUSE_LIBRARY_INITIALIZED_KEY);
+    await store.setSetting(CONTRACT_CLAUSE_LIBRARY_RESET_KEY, true);
+    return [];
+  }
+  const storedEntries = await store.listSettings(CONTRACT_CLAUSE_SETTING_PREFIX);
+  return normalizeContractClauses(storedEntries.map(entry => entry.value));
+}
+
+async function saveContractClauses(clauses) {
+  const normalized = normalizeContractClauses(clauses);
+  const store = getStorage();
+  const retained = new Set(normalized.map(clause => `${CONTRACT_CLAUSE_SETTING_PREFIX}${clause.id}`));
+  const current = await store.listSettings(CONTRACT_CLAUSE_SETTING_PREFIX);
+  for (const entry of current) {
+    if (!retained.has(entry.key)) await store.deleteSetting(entry.key);
+  }
+  await store.setSettings(normalized.map(clause => ({ key: `${CONTRACT_CLAUSE_SETTING_PREFIX}${clause.id}`, value: clause })));
+  await store.deleteSetting(CONTRACT_CLAUSES_KEY);
+  await store.setSetting(CONTRACT_CLAUSE_LIBRARY_INITIALIZED_KEY, true);
+  return normalized;
+}
+
+function serializeContractClauseWrite(callback) {
+  const operation = contractClauseWriteQueue.then(callback, callback);
+  contractClauseWriteQueue = operation.catch(() => {});
+  return operation;
+}
+
+async function mergeContractClauses(clauses) {
+  const incoming = normalizeContractClauses(clauses);
+  return serializeContractClauseWrite(async () => {
+    const current = await getContractClauses();
+    const merged = new Map(current.map(clause => [clause.id, clause]));
+    incoming.forEach(clause => merged.set(clause.id, clause));
+    if (merged.size > 600) {
+      throw Object.assign(new Error('La bibliothèque doit contenir au maximum 600 clauses.'), { status: 400 });
+    }
+    const store = getStorage();
+    await store.setSettings(incoming.map(clause => ({ key: `${CONTRACT_CLAUSE_SETTING_PREFIX}${clause.id}`, value: clause })));
+    await store.setSetting(CONTRACT_CLAUSE_LIBRARY_INITIALIZED_KEY, true);
+    return [...merged.values()];
+  });
+}
+
+async function deleteContractClause(id) {
+  return serializeContractClauseWrite(async () => {
+    const current = await getContractClauses();
+    const filtered = current.filter(clause => clause.id !== id);
+    if (filtered.length === current.length) return current;
+    await getStorage().deleteSetting(`${CONTRACT_CLAUSE_SETTING_PREFIX}${id}`);
+    await getStorage().setSetting(CONTRACT_CLAUSE_LIBRARY_INITIALIZED_KEY, true);
+    return filtered;
+  });
+}
+
+async function getSharedApplicationPreferences(fallback = null) {
+  return getStorage().getSetting(SHARED_PREFERENCES_KEY, fallback);
+}
+
+async function initializeSharedApplicationPreferences(defaults) {
+  if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) {
+    throw Object.assign(new Error('Préférences partagées invalides.'), { status: 400 });
+  }
+  const store = getStorage();
+  let preferences = await store.getSetting(SHARED_PREFERENCES_KEY, null);
+  if (!preferences) {
+    preferences = { company: defaults.company || {}, documents: defaults.documents || {} };
+    await store.setSetting(SHARED_PREFERENCES_KEY, preferences);
+  }
+  return preferences;
+}
+
+async function saveSharedApplicationPreferences(preferences) {
+  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
+    throw Object.assign(new Error('Préférences partagées invalides.'), { status: 400 });
+  }
+  const shared = { company: preferences.company || {}, documents: preferences.documents || {} };
+  await getStorage().setSetting(SHARED_PREFERENCES_KEY, shared);
+  return shared;
 }
 
 function storageIdentity(profile, directory) {
@@ -104,14 +233,32 @@ function storageIdentity(profile, directory) {
 }
 
 async function configureStorage(profile, directory = storageDirectory, options = {}) {
+  let settingsOnlySnapshot = null;
   if (
     storage &&
-    JSON.stringify(storageIdentity(profile, directory)) !== JSON.stringify(storageIdentity(storageProfile, storageDirectory)) &&
-    !(await storage.isEmpty())
+    JSON.stringify(storageIdentity(profile, directory)) !== JSON.stringify(storageIdentity(storageProfile, storageDirectory))
   ) {
-    throw Object.assign(new Error('Les données existantes doivent être exportées avant de changer de stockage.'), { status: 409 });
+    const current = await storage.exportData();
+    const hasCrmRecords = ['clients', 'contacts', 'addresses', 'projects', 'documentReferences',
+      'files', 'documents', 'documentLines', 'payments', 'activities', 'tasks']
+      .some(collection => Array.isArray(current[collection]) && current[collection].length > 0);
+    if (hasCrmRecords) {
+      throw Object.assign(new Error('Les données existantes doivent être transférées avant de changer de stockage.'), { status: 409 });
+    }
+    settingsOnlySnapshot = current;
   }
   const nextStore = await openStorage(profile, directory, options);
+  try {
+    if (settingsOnlySnapshot) {
+      if (!(await nextStore.isEmpty())) {
+        throw Object.assign(new Error('Le stockage cible doit être vide pour recevoir les paramètres.'), { status: 409 });
+      }
+      await nextStore.importData(settingsOnlySnapshot);
+    }
+  } catch (error) {
+    await nextStore.close();
+    throw error;
+  }
   const previousStore = storage;
   storage = nextStore;
   storageError = null;
@@ -332,7 +479,7 @@ async function documentInput(body, store, expectedVersion) {
     throw Object.assign(new Error('Contenu de document invalide.'), { status: 400 });
   }
   const type = body.type;
-  if (!['quote', 'invoice', 'contract', 'specification'].includes(type)) {
+  if (!['quote', 'invoice', 'contract', 'specification', 'credit_note'].includes(type)) {
     throw Object.assign(new Error('Type de document invalide.'), { status: 400 });
   }
   if (!Array.isArray(body.lines) || body.lines.length > 500) {
@@ -586,6 +733,99 @@ app.put('/api/document-numbering', endpoint(async (req, res) => {
   }
   await getStorage().saveDocumentNumbering(prefixes);
   res.json({ success: true, prefixes });
+}));
+
+app.post('/api/document-numbers/next', endpoint(async (req, res) => {
+  const type = optionalString(req.body?.type, 'Type de document', 32);
+  if (!['quote', 'invoice', 'contract', 'specification', 'credit_note'].includes(type)) {
+    return res.status(400).json({ error: 'Type de document invalide.' });
+  }
+  const issueDate = optionalDate(req.body?.date, 'Date du document') || new Date().toISOString().slice(0, 10);
+  const preferences = await getSharedApplicationPreferences({});
+  const savedConfig = preferences?.documents?.numbering?.[type];
+  const legacyPrefixes = type === 'specification' ? await getStorage().getDocumentNumbering() : null;
+  const config = savedConfig || {
+    prefixEnabled: true,
+    prefix: legacyPrefixes?.[type]?.replace(/-$/, '') || ({ quote: 'DEV', invoice: 'FAC', contract: 'CTR', specification: 'CDC', credit_note: 'AVOIR' })[type],
+    mode: 'yearly'
+  };
+  if (config.mode === 'manual') return res.status(409).json({ error: 'Ce type de document utilise une numérotation manuelle.' });
+  if (!['sequential', 'yearly', 'fiscal', 'monthly', 'daily', 'random'].includes(config.mode)) {
+    return res.status(400).json({ error: 'Mode de numérotation invalide.' });
+  }
+  const prefix = typeof config.prefix === 'string' ? config.prefix.replace(/[^A-Za-z0-9._/-]/g, '').toUpperCase() : '';
+  if (config.prefixEnabled !== false && !prefix) {
+    return res.status(400).json({ error: 'Le préfixe est vide alors que son utilisation est activée.' });
+  }
+  const number = await getStorage().reserveDocumentNumber(type, {
+    mode: config.mode,
+    prefix,
+    prefixEnabled: config.prefixEnabled !== false,
+    fiscalYearStartMonth: preferences?.documents?.fiscalYearStartMonth || 1
+  }, issueDate);
+  res.json({ number, type, issueDate });
+}));
+
+app.post('/api/document-numbers/claim', endpoint(async (req, res) => {
+  const type = optionalString(req.body?.type, 'Type de document', 32);
+  const number = optionalString(req.body?.number, 'Numéro de document', 128).toUpperCase();
+  if (!['quote', 'invoice', 'contract', 'specification', 'credit_note'].includes(type) || !number) {
+    return res.status(400).json({ error: 'Type ou numéro de document invalide.' });
+  }
+  const claimed = await getStorage().claimDocumentNumber(type, number);
+  if (!claimed) return res.status(409).json({ error: 'Ce numéro est déjà utilisé ou réservé pour ce type de document.' });
+  res.json({ success: true, type, number });
+}));
+
+app.get('/api/contract-clauses', endpoint(async (req, res) => {
+  res.json({ clauses: await getContractClauses() });
+}));
+
+app.put('/api/contract-clauses', endpoint(async (req, res) => {
+  const clauses = await saveContractClauses(req.body && req.body.clauses);
+  res.json({ success: true, clauses });
+}));
+
+app.post('/api/contract-clauses', endpoint(async (req, res) => {
+  const clauses = await mergeContractClauses(req.body && req.body.clauses);
+  res.json({ success: true, clauses });
+}));
+
+app.delete('/api/contract-clauses/:id', endpoint(async (req, res) => {
+  const id = optionalString(req.params.id, 'Identifiant de clause', 120);
+  const clauses = await deleteContractClause(id);
+  res.json({ success: true, clauses });
+}));
+
+app.get('/api/catalog-items', endpoint(async (_req, res) => {
+  const entries = await getStorage().listSettings('catalog.item.');
+  res.json({ items: entries.map(({ key, value }) => ({ id: key.slice('catalog.item.'.length), ...value }))
+    .sort((left, right) => left.name.localeCompare(right.name, 'fr')) });
+}));
+
+app.post('/api/catalog-items', endpoint(async (req, res) => {
+  const body = req.body || {};
+  const id = optionalString(body.id, 'Identifiant', 80) || `item-${crypto.randomUUID()}`;
+  const name = optionalString(body.name, 'Nom', 255);
+  const category = optionalString(body.category, 'Catégorie', 120) || 'Général';
+  const description = optionalString(body.description, 'Description', 2000);
+  const unit = optionalString(body.unit, 'Unité', 32) || 'unité';
+  const priceMinor = Number(body.priceMinor);
+  const taxPercent = Number(body.taxPercent ?? 0);
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(id) || !name || !Number.isSafeInteger(priceMinor) || priceMinor < 0 ||
+      !Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) {
+    return res.status(400).json({ error: 'Nom, prix ou taxe du produit/prestation invalide.' });
+  }
+  await getStorage().setSetting(`catalog.item.${id}`, { name, category, description, unit, priceMinor, taxPercent });
+  const items = (await getStorage().listSettings('catalog.item.')).map(({ key, value }) => ({ id: key.slice('catalog.item.'.length), ...value }));
+  res.status(201).json({ success: true, items });
+}));
+
+app.delete('/api/catalog-items/:id', endpoint(async (req, res) => {
+  const id = optionalString(req.params.id, 'Identifiant', 80);
+  const removed = await getStorage().deleteSetting(`catalog.item.${id}`);
+  if (!removed) return res.status(404).json({ error: 'Élément du catalogue introuvable.' });
+  res.json({ success: true });
 }));
 
 app.get('/api/clients', endpoint(async (req, res) => {
@@ -984,7 +1224,7 @@ app.post('/api/clients/:ucId/files', endpoint(async (req, res) => {
   res.json({ success: true, ...result });
 }));
 
-async function saveGeneratedPdf({ clientId, documentType, reference, filename, content }) {
+async function saveGeneratedPdf({ clientId, projectId, documentType, reference, filename, content }) {
   if (typeof clientId !== 'string' || !clientId.trim() || clientId.length > 128) {
     throw Object.assign(new Error('Client associé invalide.'), { status: 400 });
   }
@@ -1005,6 +1245,15 @@ async function saveGeneratedPdf({ clientId, documentType, reference, filename, c
   const normalizedReference = reference.trim();
   const client = await store.getClient(normalizedClientId, { includeArchived: false });
   if (!client) throw Object.assign(new Error('Client introuvable.'), { status: 404 });
+  if (projectId !== undefined) {
+    if (typeof projectId !== 'string' || projectId.length > 64) {
+      throw Object.assign(new Error('Projet associé invalide.'), { status: 400 });
+    }
+    const project = await store.getProject(projectId, { includeArchived: false });
+    if (!project || (project.clientId || project.UC_id) !== normalizedClientId) {
+      throw Object.assign(new Error('Le projet ne dépend pas du client choisi.'), { status: 400 });
+    }
+  }
 
   const fileRef = `GEN-${crypto.randomUUID()}`;
   const result = await savePdf(store, normalizedClientId, {
@@ -1016,6 +1265,12 @@ async function saveGeneratedPdf({ clientId, documentType, reference, filename, c
   });
   try {
     await store.createDocumentReference(normalizedClientId, normalizedType, normalizedReference);
+    if (projectId) {
+      const projectField = normalizedType === 'DEVIS' ? 'devisRef'
+        : normalizedType === 'CONTRAT' ? 'contratRef'
+          : normalizedType === 'CAHIER_DES_CHARGES' ? 'techRef' : '';
+      if (projectField) await store.updateProject(projectId, { [projectField]: normalizedReference });
+    }
   } catch (error) {
     try {
       await store.deleteFile(fileRef);
@@ -1182,7 +1437,7 @@ app.get('/api/documents', endpoint(async (req, res) => {
   const { rows, total } = await getStorage().listDocuments({
     clientId: typeof req.query.clientId === 'string' ? req.query.clientId.slice(0, 128) : '',
     projectId: typeof req.query.projectId === 'string' ? req.query.projectId.slice(0, 64) : '',
-    type: ['quote', 'invoice', 'contract', 'specification'].includes(req.query.type) ? req.query.type : '',
+    type: ['quote', 'invoice', 'contract', 'specification', 'credit_note'].includes(req.query.type) ? req.query.type : '',
     status: ['draft', 'issued', 'paid'].includes(req.query.status) ? req.query.status : '',
     limit: integerQuery(req.query.limit, 100, 500),
     offset: integerQuery(req.query.offset, 0, 100000)
@@ -1218,10 +1473,44 @@ app.post('/api/documents/:id/issue', endpoint(async (req, res) => {
   if (!req.body || req.body.confirm !== true) {
     return res.status(400).json({ error: 'Confirmez l’émission définitive du document.' });
   }
-  const result = await getStorage().issueDocument(req.params.id);
+  const store = getStorage();
+  const current = await store.getDocument(req.params.id);
+  if (!current) return res.status(404).json({ error: 'Document introuvable.' });
+  if (current.status !== 'draft') return res.status(409).json({ error: 'Seul un brouillon peut être émis.' });
+  if (!current.lines.length || (current.type === 'invoice' && calculateDocumentTotalMinor(current.lines) <= 0)) {
+    return res.status(400).json({ error: 'Ajoutez des lignes et un montant avant l’émission.' });
+  }
+  const preferences = await getSharedApplicationPreferences({});
+  const config = preferences?.documents?.numbering?.[current.type] || {};
+  const issueDate = current.issueDate || new Date().toISOString().slice(0, 10);
+  let number;
+  if (config.mode === 'manual') {
+    number = String(req.body.number || '').trim();
+    const prefix = config.prefixEnabled === false ? '' : String(config.prefix || '').trim().toUpperCase();
+    if (!number || (prefix && ![prefix, `${prefix}-`].some(value => number.toUpperCase() === value || number.toUpperCase().startsWith(`${value}-`)))) {
+      return res.status(400).json({ error: prefix ? `Saisissez un numéro commençant par ${prefix}.` : 'Saisissez le numéro à attribuer.' });
+    }
+    if (!(await store.claimDocumentNumber(current.type, number))) {
+      return res.status(409).json({ error: 'Ce numéro est déjà utilisé.' });
+    }
+  } else {
+    if (config.mode && !['sequential', 'yearly', 'fiscal', 'monthly', 'daily', 'random'].includes(config.mode)) {
+      return res.status(400).json({ error: 'Mode de numérotation invalide.' });
+    }
+    const legacy = await store.getDocumentNumbering();
+    const mode = config.mode || 'yearly';
+    const prefix = config.prefix ?? String(legacy[current.type] || DEFAULT_PREFIXES[current.type] || '').replace(/-$/, '');
+    number = await store.reserveDocumentNumber(current.type, {
+      mode, prefix,
+      prefixEnabled: config.prefixEnabled !== false,
+      fiscalYearStartMonth: preferences?.documents?.fiscalYearStartMonth || 1
+    }, issueDate);
+  }
+  const result = await store.issueDocument(req.params.id, number);
   if (result.notFound) return res.status(404).json({ error: 'Document introuvable.' });
   if (result.locked) return res.status(409).json({ error: 'Seul un brouillon peut être émis.' });
   if (result.empty) return res.status(400).json({ error: 'Ajoutez des lignes et un montant avant l’émission.' });
+  if (result.conflict) return res.status(409).json({ error: 'Le numéro a déjà été attribué à un autre document.' });
   res.json({ success: true, ...result });
 }));
 
@@ -1241,6 +1530,25 @@ app.post('/api/documents/:id/payments', endpoint(async (req, res) => {
   if (result.locked) return res.status(409).json({ error: 'Un paiement ne peut être enregistré que sur une facture émise.' });
   if (result.exceedsBalance) return res.status(409).json({ error: 'Le paiement dépasse le solde de la facture.' });
   res.status(201).json({ success: true, ...result });
+}));
+
+app.post('/api/documents/:id/credit-notes', endpoint(async (req, res) => {
+  const store = getStorage();
+  const original = await store.getDocument(req.params.id);
+  if (!original) return res.status(404).json({ error: 'Facture d’origine introuvable.' });
+  if (original.type !== 'invoice' || !['issued', 'paid'].includes(original.status)) {
+    return res.status(409).json({ error: 'Un avoir ne peut être créé que depuis une facture émise.' });
+  }
+  const id = await store.createDocument({
+    type: 'credit_note', clientId: original.clientId, projectId: original.projectId,
+    jurisdiction: original.jurisdiction, currency: original.currency, locale: original.locale,
+    issueDate: new Date().toISOString().slice(0, 10), dueDate: null,
+    payload: { title: `Avoir lié à ${original.number || original.id}`, sourceDocumentId: original.id, sourceNumber: original.number || '' },
+    lines: original.lines.map(({ description, unit, quantity, unitPriceMinor, discountPercent, taxPercent }) => ({
+      description, unit, quantity, unitPriceMinor, discountPercent, taxPercent
+    }))
+  });
+  res.status(201).json({ success: true, id, sourceDocumentId: original.id });
 }));
 
 app.put('/api/documents/:id', endpoint(async (req, res) => {
@@ -1391,6 +1699,10 @@ module.exports = {
   configureStorage,
   testStorage,
   getStorageStatus,
+  getSharedApplicationPreferences,
+  initializeSharedApplicationPreferences,
+  saveSharedApplicationPreferences,
+  getContractClauses,
   exportData,
   importData,
   transferStorage,

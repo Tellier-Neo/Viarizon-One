@@ -172,21 +172,11 @@ class CahierChargesManager {
     ];
     this.projectData = {
       nom: "",
-      numero: this.generateNumero(),
+      numero: "",
       client: "",
       date: new Date().toLocaleDateString(window.crmPreferences.locale()),
     };
     this.init();
-  }
-
-  generateNumero() {
-    const chiffres = Array.from({ length: 5 }, () =>
-      Math.floor(Math.random() * 10)
-    ).join("");
-    const lettres = Array.from({ length: 4 }, () =>
-      String.fromCharCode(65 + Math.floor(Math.random() * 26))
-    ).join("");
-    return `CDCH-${chiffres}${lettres}`;
   }
 
   init() {
@@ -300,6 +290,7 @@ class CahierChargesManager {
           <div class="header-right">
             <div class="document-number">N° ${this.escapeHTML(this.projectData.numero)}</div>
             <div class="cdc-actions">
+              <button id="cdc-save-draft" class="btn-admin">Enregistrer brouillon CRM</button>
               <button id="cdc-preview" class="btn-admin preview">Aperçu</button>
               <button id="cdc-export" class="btn-admin export">Exporter en PDF</button>
             </div>
@@ -616,6 +607,7 @@ class CahierChargesManager {
     // Boutons principaux
     const previewBtn = document.getElementById("cdc-preview");
     const exportBtn = document.getElementById("cdc-export");
+    const saveDraftBtn = document.getElementById("cdc-save-draft");
     const addSectionBtn = document.getElementById("add-section");
 
     if (previewBtn) {
@@ -631,6 +623,7 @@ class CahierChargesManager {
         this.exportPDF();
       });
     }
+    if (saveDraftBtn) saveDraftBtn.addEventListener("click", () => this.saveCrmDraft());
 
     if (addSectionBtn) {
       addSectionBtn.addEventListener("click", () => {
@@ -797,7 +790,32 @@ class CahierChargesManager {
     this.openPreviewPopup();
   }
 
-  openPreviewPopup() {
+  async ensureDocumentNumber() {
+    if (this.projectData.numero) return true;
+    try {
+      this.projectData.numero = await window.crmPreferences.nextDocumentNumber("specification", new Date());
+      const numberInput = document.getElementById("project-numero");
+      const numberDisplay = document.querySelector(".document-number");
+      if (numberInput) numberInput.value = this.projectData.numero;
+      if (numberDisplay) numberDisplay.textContent = `N° ${this.projectData.numero}`;
+      return true;
+    } catch (error) {
+      alert(error.message || "Impossible de réserver un numéro.");
+      return false;
+    }
+  }
+
+  async saveCrmDraft() {
+    const title = `Cahier des charges${this.projectData.nom ? ` · ${this.projectData.nom}` : ''}`;
+    const payload = { projectData: this.projectData, administrativeSections: this.sectionsStatiques, technicalSections: this.sectionsDynamiques };
+    try {
+      const result = await window.crmDocumentAssociation.saveDraft('specification', title, payload);
+      alert(`Brouillon enregistré dans le CRM (ID ${result.id}).`);
+    } catch (error) { alert(error.message); }
+  }
+
+  async openPreviewPopup() {
+    if (!(await this.ensureDocumentNumber())) return;
   const previewContent = this.buildPDFDocument();
 
     const popup = window.open(
@@ -947,6 +965,8 @@ class CahierChargesManager {
       alert("Veuillez remplir le nom du projet et le client avant d'exporter.");
       return;
     }
+
+    if (!(await this.ensureDocumentNumber())) return;
 
     try {
   const content = this.buildPDFDocument();

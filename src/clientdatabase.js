@@ -1703,6 +1703,8 @@ class ClientDatabaseModule {
                   ${document.type === 'invoice' && document.status === 'issued'
                     ? `<button class="btn outline" data-action="add-payment" data-document-id="${this.escapeHTML(document.id)}">Enregistrer un paiement</button>`
                     : ''}
+                  ${document.type === 'invoice' && ['issued', 'paid'].includes(document.status)
+                    ? `<button class="btn outline" data-action="credit-note" data-document-id="${this.escapeHTML(document.id)}">Créer un avoir</button>` : ''}
                 </div>
               </div>
             `).join('') : '<div class="empty">Aucun brouillon enregistré.</div>'}
@@ -1714,6 +1716,7 @@ class ClientDatabaseModule {
             <select id="draft-document-type">
               <option value="quote" ${draft.type === 'quote' ? 'selected' : ''}>Devis</option>
               <option value="invoice" ${draft.type === 'invoice' ? 'selected' : ''}>Facture</option>
+              <option value="credit_note" ${draft.type === 'credit_note' ? 'selected' : ''}>Avoir</option>
               <option value="contract" ${draft.type === 'contract' ? 'selected' : ''}>Contrat</option>
               <option value="specification" ${draft.type === 'specification' ? 'selected' : ''}>Cahier des charges</option>
             </select>
@@ -2013,6 +2016,7 @@ class ClientDatabaseModule {
         if (button.dataset.action === 'edit-draft') this.editDocumentDraft(button.dataset.documentId);
         if (button.dataset.action === 'issue-draft') this.issueDocumentDraft(button.dataset.documentId);
         if (button.dataset.action === 'add-payment') this.recordInvoicePayment(button.dataset.documentId);
+        if (button.dataset.action === 'credit-note') this.createCreditNote(button.dataset.documentId);
         if (button.dataset.action === 'remove-draft-line') this.removeDraftLine(Number(button.dataset.lineIndex));
       });
     }
@@ -2092,12 +2096,25 @@ class ClientDatabaseModule {
   }
 
   async issueDocumentDraft(id) {
-    if (!confirm('L’émission rendra ce document non modifiable et attribuera son numéro séquentiel. Continuer ?')) return;
     try {
+      const draftResponse = await this.apiFetch(`${this.apiBase()}/api/documents/${encodeURIComponent(id)}`);
+      const draftResult = await draftResponse.json();
+      if (!draftResponse.ok) throw new Error(draftResult.error || 'Impossible de charger le brouillon.');
+      const draft = draftResult.document;
+      const numberConfig = window.crmAppPreferences?.documents?.numbering?.[draft.type] || {};
+      let manualNumber;
+      if (numberConfig.mode === 'manual') {
+        const prefix = numberConfig.prefixEnabled === false ? '' : String(numberConfig.prefix || '').trim().toUpperCase();
+        manualNumber = prompt('Numéro à attribuer au document :', prefix ? `${prefix}-` : '');
+        if (manualNumber === null) return;
+        manualNumber = manualNumber.trim();
+        if (!manualNumber) throw new Error('Le numéro du document est obligatoire.');
+      }
+      if (!confirm('L’émission rendra ce document non modifiable et attribuera son numéro. Continuer ?')) return;
       const response = await this.apiFetch(`${this.apiBase()}/api/documents/${encodeURIComponent(id)}/issue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirm: true })
+        body: JSON.stringify({ confirm: true, ...(manualNumber ? { number: manualNumber } : {}) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Impossible d’émettre le document.');
@@ -2138,6 +2155,19 @@ class ClientDatabaseModule {
     } catch (error) {
       alert(error.message);
     }
+  }
+
+  async createCreditNote(id) {
+    if (!confirm('Créer un brouillon d’avoir en reprenant les lignes de cette facture ?')) return;
+    try {
+      const response = await this.apiFetch(`${this.apiBase()}/api/documents/${encodeURIComponent(id)}/credit-notes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de créer l’avoir.');
+      await this.reloadProfile('documents');
+      alert('Brouillon d’avoir créé. Vous pouvez le reprendre et ajuster les lignes avant émission.');
+    } catch (error) { alert(error.message); }
   }
 
   addDraftLine() {
@@ -2210,6 +2240,7 @@ class ClientDatabaseModule {
       issueDate: document.getElementById('draft-issue-date').value || null,
       dueDate: document.getElementById('draft-due-date').value || null,
       payload: {
+        ...(this.state.editingDocument?.payload || {}),
         title,
         notes: document.getElementById('draft-notes').value
       },

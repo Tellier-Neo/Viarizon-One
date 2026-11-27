@@ -8,7 +8,7 @@ class DevisManager {
         this.currentEditIndex = -1;
         const company = window.crmPreferences.company();
         this.devisData = {
-            numero: this.generateDevisNumber(),
+            numero: '',
             date: new Date().toLocaleDateString(window.crmPreferences.locale()),
             dateValidite: this.getValidityDate(),
             expediteur: {
@@ -25,12 +25,8 @@ class DevisManager {
             prestations: [],
             total: 0
         };
+        this.documentNumberClaimed = false;
         this.init();
-    }
-
-    // Génération du numéro de devis
-    generateDevisNumber() {
-        return window.crmPreferences.nextDocumentNumber('quote', 'DVS');
     }
 
     // Date de validité (1 mois après)
@@ -46,6 +42,7 @@ class DevisManager {
         this.render();
         this.attachEvents();
         window.crmDocumentAssociation.loadClients();
+        this.loadCatalog();
     }
 
     // Rendu du module devis
@@ -111,6 +108,8 @@ class DevisManager {
                     <!-- Prestations -->
                     <div class="form-section">
                         <h3>Prestations</h3>
+                        <label for="quote-catalog-select">Ajouter depuis le catalogue partagé</label>
+                        <select id="quote-catalog-select"><option value="">Chargement du catalogue…</option></select>
                         <div class="prestation-form">
                             <input type="text" id="prestation-nom" placeholder="Nom de la prestation">
                             <textarea id="prestation-desc" placeholder="Description détaillée"></textarea>
@@ -140,6 +139,7 @@ class DevisManager {
                     <!-- Actions -->
                     <div class="form-section">
                         <div class="action-buttons">
+                            <button id="save-devis-draft" class="btn-secondary">Enregistrer le brouillon CRM</button>
                             <button id="preview-devis" class="btn-primary">Prévisualiser</button>
                             <button id="save-devis" class="btn-success">Sauvegarder PDF</button>
                         </div>
@@ -190,6 +190,7 @@ class DevisManager {
 
         // Gestion des prestations
         document.getElementById('add-prestation').addEventListener('click', () => this.addPrestation());
+        document.getElementById('quote-catalog-select').addEventListener('change', event => this.applyCatalogItem(event.target.value));
 
         // Bouton annuler édition
         const cancelBtn = document.getElementById('cancel-edit');
@@ -200,11 +201,44 @@ class DevisManager {
         // Boutons d'action
         document.getElementById('preview-devis').addEventListener('click', () => this.previewDevis());
         document.getElementById('save-devis').addEventListener('click', () => this.saveDevisPDF());
+        document.getElementById('save-devis-draft').addEventListener('click', () => this.saveCrmDraft());
         document.getElementById('devis-number-manual')?.addEventListener('input', event => {
             this.devisData.numero = event.target.value.trim();
+            this.documentNumberClaimed = false;
             const numberLabel = document.querySelector('.devis-info span:first-child');
             if (numberLabel) numberLabel.innerHTML = `<strong>N° Devis:</strong> ${window.escapeHtml(this.devisData.numero || 'à saisir')}`;
         });
+    }
+
+    async saveCrmDraft() {
+        try {
+            this.saveFormData();
+            const title = `Devis${this.devisData.destinataire.nom ? ` · ${this.devisData.destinataire.nom}` : ''}`;
+            const result = await window.crmDocumentAssociation.saveDraft('quote', title, this.devisData,
+                this.prestations.map(item => ({ description: [item.nom, item.description].filter(Boolean).join(' — '), amount: item.prix })));
+            alert(`Brouillon enregistré dans le CRM (ID ${result.id}).`);
+        } catch (error) { alert(error.message); }
+    }
+
+    async loadCatalog() {
+        const select = document.getElementById('quote-catalog-select');
+        try {
+            const response = await window.crmPreferences.apiFetch('/api/catalog-items');
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Catalogue indisponible.');
+            this.catalogItems = result.items || [];
+            select.replaceChildren(new Option('Choisir un produit ou une prestation…', ''), ...this.catalogItems.map(item => new Option(`${item.category} · ${item.name}`, item.id)));
+        } catch {
+            select.replaceChildren(new Option('Catalogue indisponible', ''));
+        }
+    }
+
+    applyCatalogItem(id) {
+        const item = this.catalogItems?.find(entry => entry.id === id);
+        if (!item) return;
+        document.getElementById('prestation-nom').value = item.name;
+        document.getElementById('prestation-desc').value = item.description || item.name;
+        document.getElementById('prestation-prix').value = (item.priceMinor / 100).toFixed(2);
     }
 
     // Sauvegarder les données du formulaire
@@ -421,8 +455,32 @@ class DevisManager {
     }
 
     // Prévisualisation du devis
-    previewDevis() {
+    async ensureDocumentNumber() {
+        if (this.documentNumberClaimed && this.devisData.numero) return true;
+        try {
+            if (window.crmAppPreferences?.documents?.numbering?.quote?.mode === 'manual') {
+                this.devisData.numero = window.crmPreferences.formatManualDocumentNumber('quote', document.getElementById('devis-number-manual')?.value);
+                if (!this.devisData.numero) {
+                    alert('Veuillez saisir un numéro de devis.');
+                    return false;
+                }
+                await window.crmPreferences.claimDocumentNumber('quote', this.devisData.numero);
+            } else {
+                this.devisData.numero = await window.crmPreferences.nextDocumentNumber('quote', new Date());
+            }
+            this.documentNumberClaimed = true;
+            const numberLabel = document.querySelector('.devis-info span:first-child');
+            if (numberLabel) numberLabel.innerHTML = `<strong>N° Devis:</strong> ${window.escapeHtml(this.devisData.numero)}`;
+            return true;
+        } catch (error) {
+            alert(error.message);
+            return false;
+        }
+    }
+
+    async previewDevis() {
         if (!this.validateForm()) return;
+        if (!await this.ensureDocumentNumber()) return;
 
         const previewWindow = window.open('', '_blank', 'width=800,height=600');
         if (!previewWindow) {
@@ -436,6 +494,7 @@ class DevisManager {
     // Sauvegarder en PDF
     async saveDevisPDF() {
         if (!this.validateForm()) return;
+        if (!await this.ensureDocumentNumber()) return;
 
         try {
             const today = new Date();

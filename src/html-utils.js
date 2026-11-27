@@ -17,6 +17,10 @@ window.crmDocumentAssociation = {
         <select id="crm-document-client" disabled>
           <option value="">Chargement des clients…</option>
         </select>
+        <label for="crm-document-project">Projet associé (facultatif)</label>
+        <select id="crm-document-project" disabled>
+          <option value="">Sélectionner d’abord un client</option>
+        </select>
         <p id="crm-document-association-status" role="status" aria-live="polite">
           Le PDF pourra être ajouté aux fichiers du client choisi.
         </p>
@@ -26,6 +30,7 @@ window.crmDocumentAssociation = {
 
   async loadClients(selectedClientId = '', onChange = () => {}) {
     const select = document.getElementById('crm-document-client');
+    const projectSelect = document.getElementById('crm-document-project');
     const status = document.getElementById('crm-document-association-status');
     if (!select || !status) return;
 
@@ -53,7 +58,27 @@ window.crmDocumentAssociation = {
       if (clientOptions.some(option => option.value === selectedClientId)) {
         select.value = selectedClientId;
       }
-      select.addEventListener('change', () => onChange(select.value));
+      const loadProjects = async clientId => {
+        if (!projectSelect) return;
+        projectSelect.replaceChildren(new Option(clientId ? 'Chargement des projets…' : 'Aucun projet associé', ''));
+        projectSelect.disabled = true;
+        if (!clientId) return;
+        try {
+          const projectsResponse = await fetch(`http://127.0.0.1:${config.port}/api/clients/${encodeURIComponent(clientId)}/projects`, {
+            headers: { 'X-CRM-Token': config.token }
+          });
+          const projectsResult = await projectsResponse.json();
+          if (!projectsResponse.ok) throw new Error(projectsResult.error || 'Impossible de charger les projets.');
+          const options = (projectsResult.projects || []).map(project => new Option(project.projectName, project.id));
+          projectSelect.replaceChildren(new Option('Aucun projet associé', ''), ...options);
+          projectSelect.disabled = options.length === 0;
+        } catch (error) {
+          projectSelect.replaceChildren(new Option(error.message, ''));
+          projectSelect.disabled = true;
+        }
+      };
+      select.addEventListener('change', () => { onChange(select.value); loadProjects(select.value); });
+      if (select.value) await loadProjects(select.value);
       status.textContent = clientOptions.length
         ? 'Le PDF sera conservé dans la liste des fichiers de la fiche client.'
         : 'Aucun client actif à associer.';
@@ -70,7 +95,32 @@ window.crmDocumentAssociation = {
   forExport(documentType, reference) {
     const clientId = document.getElementById('crm-document-client')?.value;
     if (!clientId) return undefined;
-    return { clientId, documentType, reference };
+    const projectId = document.getElementById('crm-document-project')?.value;
+    return { clientId, ...(projectId ? { projectId } : {}), documentType, reference };
+  },
+
+  async saveDraft(type, title, payload, sourceLines = []) {
+    const clientId = document.getElementById('crm-document-client')?.value;
+    if (!clientId) throw new Error('Choisissez un client pour enregistrer le brouillon dans le CRM.');
+    const projectId = document.getElementById('crm-document-project')?.value || undefined;
+    const taxPercent = Number(window.crmAppPreferences?.documents?.defaultTaxPercent) || 0;
+    const draftPayload = { ...payload };
+    delete draftPayload.numero;
+    const lines = (sourceLines.length ? sourceLines : [{ description: title, amount: 0 }]).map(line => ({
+      description: String(line.description || line.nom || title).slice(0, 2000),
+      unit: line.unit || 'unité',
+      quantity: Number(line.quantity) > 0 ? Number(line.quantity) : 1,
+      unitPriceMinor: Math.max(0, Math.round(Number(line.amount ?? line.prix ?? 0) * 100)),
+      discountPercent: Number(line.discountPercent) || 0,
+      taxPercent: Number(line.taxPercent ?? taxPercent) || 0
+    }));
+    const response = await this.apiFetch('/api/documents', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, clientId, projectId, jurisdiction: window.crmAppPreferences?.documents?.jurisdiction || 'FR', currency: window.crmPreferences.currency(), locale: window.crmPreferences.locale(), payload: { title, source: 'generator', ...draftPayload }, lines })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Impossible d’enregistrer le brouillon.');
+    return result;
   },
 
   exportMessage(label, result) {
@@ -110,6 +160,13 @@ window.crmPreferences = {
       maximumFractionDigits: 2
     }).format(Number.isFinite(amount) ? amount : 0);
   },
+  async apiFetch(path, options = {}) {
+    const config = await window.crmBridge.getServerConfig();
+    if (!config?.port || !config?.token) throw new Error('Le serveur local n’est pas disponible.');
+    const headers = new Headers(options.headers || {});
+    headers.set('X-CRM-Token', config.token);
+    return fetch(`http://127.0.0.1:${config.port}${path}`, { ...options, headers });
+  },
   formatDate(value, options = {}) {
     const date = value instanceof Date ? value : new Date(value);
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(this.locale(), options);
@@ -121,28 +178,28 @@ window.crmPreferences = {
     const logo = window.crmAppPreferences?.company?.logoDataUrl || '';
     return logo ? `<img class="document-logo" src="${window.escapeHtml(logo)}" alt="Logo de l’entreprise">` : '';
   },
-  nextDocumentNumber(type, fallbackPrefix = '') {
+  async nextDocumentNumber(type, date = new Date()) {
     const config = window.crmAppPreferences?.documents?.numbering?.[type] || {};
     if (config.mode === 'manual') return '';
-    const prefix = config.prefixEnabled === false ? '' : (config.prefix || fallbackPrefix).replace(/[^A-Za-z0-9._/-]/g, '').toUpperCase();
-    const now = new Date();
-    const year = String(now.getFullYear());
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const mode = config.mode || 'yearly';
-    const period = mode === 'yearly' ? year : mode === 'monthly' ? `${year}${month}` : mode === 'daily' ? `${year}${month}${day}` : 'all';
-    let suffix;
-    if (mode === 'random') {
-      suffix = Math.random().toString(36).slice(2, 9).toUpperCase();
-    } else {
-      const key = `viarizon-number:${type}:${period}`;
-      let next = 1;
-      try { next = Number(localStorage.getItem(key)) || 1; } catch (_) { /* stockage local indisponible */ }
-      suffix = String(next).padStart(6, '0');
-      try { localStorage.setItem(key, String(next + 1)); } catch (_) { /* numéro généré pour cette session */ }
-    }
-    const periodPart = mode === 'yearly' ? year : mode === 'monthly' ? `${year}${month}` : mode === 'daily' ? `${year}${month}${day}` : '';
-    return [prefix, periodPart, suffix].filter(Boolean).join('-');
+    const issueDate = date instanceof Date ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
+    const response = await this.apiFetch('/api/document-numbers/next', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, date: issueDate })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Impossible de réserver un numéro de document.');
+    return result.number;
+  },
+  async claimDocumentNumber(type, number) {
+    const response = await this.apiFetch('/api/document-numbers/claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, number })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Ce numéro est déjà utilisé.');
+    return result.number;
   },
   formatManualDocumentNumber(type, value) {
     const number = String(value || '').trim();
@@ -153,6 +210,11 @@ window.crmPreferences = {
   },
   documentTemplateCSS() {
     return `
+      :root { color-scheme: light; }
+      html, body { background:#fff!important; color:#333!important; }
+      @media print {
+        html, body { background:#fff!important; color:#333!important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      }
       body.document-design-professional { --doc-accent:#3569a8; --doc-tint:#eaf1f9; --doc-font:"Segoe UI",Arial,sans-serif; }
       body.document-design-classic { --doc-accent:#334155; --doc-tint:#f1f5f9; --doc-font:Georgia,"Times New Roman",serif; }
       body.document-design-modern { --doc-accent:#0f766e; --doc-tint:#e6f5f2; --doc-font:"Segoe UI",Arial,sans-serif; }

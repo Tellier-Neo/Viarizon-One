@@ -1,6 +1,6 @@
 {
   "name": "crm-desktop",
-  "version": "1.0.0",
+  "version": "27.1.0",
   "description": "Application de bureau de gestion de la relation client",
   "main": "src/main.js",
   "scripts": {

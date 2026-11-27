@@ -15,7 +15,7 @@ const mysqlEnvironment = {
 process.env.MYSQL_USER = '';
 process.env.MYSQL_DATABASE = '';
 
-const { decodePdfUpload, start, stop, transferStorage } = require('../src/server');
+const { decodePdfUpload, start, stop, transferStorage, saveSharedApplicationPreferences, saveGeneratedPdf } = require('../src/server');
 
 test('PDF uploads validate MIME, signature and maximum size', () => {
   const validPdf = Buffer.from('%PDF-1.7\nsample').toString('base64');
@@ -75,6 +75,14 @@ for (const engine of ['json', 'sqlite']) {
     const config = await start({
       profile: { engine, filePath: path.join(directory, `profile.${extension}`) },
       dataDirectory: directory
+    });
+    await saveSharedApplicationPreferences({
+      company: {},
+      documents: { numbering: {
+        quote: { prefixEnabled: true, prefix: 'DEV', mode: 'yearly' },
+        invoice: { prefixEnabled: true, prefix: 'FAC', mode: 'yearly' },
+        contract: { prefixEnabled: true, prefix: 'CTR', mode: 'yearly' }
+      } }
     });
     t.after(async () => {
       await stop();
@@ -166,6 +174,13 @@ for (const engine of ['json', 'sqlite']) {
     });
     assert.equal(createProject.status, 201);
     const projectId = (await createProject.json()).id;
+    const generatedPdf = await saveGeneratedPdf({
+      clientId: `API-${engine}`, projectId, documentType: 'DEVIS', reference: `DEV-PROJECT-${engine}`,
+      filename: 'devis.pdf', content: Buffer.from('%PDF-1.7\nproject')
+    });
+    assert.equal(generatedPdf.success, true);
+    const projectList = await request(`/api/clients/API-${engine}/projects`, 'GET').then(response => response.json());
+    assert.equal(projectList.projects.find(project => project.id === projectId).devisRef, `DEV-PROJECT-${engine}`);
 
     const createTask = await request('/api/tasks', 'POST', {
       clientId: `API-${engine}`, projectId, title: 'Relancer le client', priority: 'high'
@@ -232,9 +247,67 @@ for (const engine of ['json', 'sqlite']) {
     assert.equal((await request('/api/documents?clientId=API-' + engine, 'GET')).status, 200);
 
     const numbering = await request('/api/document-numbering', 'PUT', {
-      prefixes: { quote: 'DEV-', invoice: 'INV-', contract: 'CTR-', specification: 'CDC-' }
+      prefixes: { quote: 'DEV-', invoice: 'INV-', contract: 'CTR-', specification: 'CDC-', credit_note: 'AVOIR-' }
     });
     assert.equal(numbering.status, 200);
+
+    const allocatedNumbers = [];
+    for (let index = 0; index < 2; index += 1) {
+      const allocation = await request('/api/document-numbers/next', 'POST', {
+        type: 'quote', date: '2026-02-01'
+      });
+      assert.equal(allocation.status, 200);
+      allocatedNumbers.push((await allocation.json()).number);
+    }
+    assert.deepEqual(allocatedNumbers, ['DEV-2026-000001', 'DEV-2026-000002']);
+    const catalogItem = await request('/api/catalog-items', 'POST', {
+      name: 'Maintenance annuelle', category: 'Support', description: 'Mise à jour et assistance',
+      unit: 'forfait', priceMinor: 12500, taxPercent: 20
+    });
+    assert.equal(catalogItem.status, 201);
+    const catalogItems = (await catalogItem.json()).items;
+    assert.equal(catalogItems[0].name, 'Maintenance annuelle');
+    assert.equal((await request('/api/catalog-items', 'POST', { name: 'Invalide', priceMinor: -1 })).status, 400);
+    assert.equal((await request(`/api/catalog-items/${catalogItems[0].id}`, 'DELETE')).status, 200);
+    assert.equal((await request('/api/document-numbers/claim', 'POST', {
+      type: 'quote', number: allocatedNumbers[0]
+    })).status, 409);
+    const quoteDraft = await request('/api/documents', 'POST', {
+      type: 'quote', clientId: `API-${engine}`, issueDate: '2026-02-01', payload: {},
+      lines: [{ description: 'Devis attribué depuis le CRM', quantity: 1, unitPriceMinor: 1000 }]
+    });
+    const quoteDraftId = (await quoteDraft.json()).id;
+    const issuedQuote = await request(`/api/documents/${quoteDraftId}/issue`, 'POST', { confirm: true });
+    assert.equal((await issuedQuote.json()).number, 'DEV-2026-000003');
+
+    await saveSharedApplicationPreferences({ company: {}, documents: {
+      fiscalYearStartMonth: 4,
+      numbering: {
+        quote: { prefixEnabled: true, prefix: 'DEV', mode: 'fiscal' },
+        invoice: { prefixEnabled: true, prefix: 'FAC', mode: 'yearly' },
+        contract: { prefixEnabled: true, prefix: 'CTR', mode: 'manual' }
+      }
+    } });
+    const fiscalNumber = await request('/api/document-numbers/next', 'POST', { type: 'quote', date: '2027-03-31' });
+    assert.equal((await fiscalNumber.json()).number, 'DEV-FY2026-000001');
+
+    const manualDraftResponse = await request('/api/documents', 'POST', {
+      type: 'contract', clientId: `API-${engine}`, payload: { title: 'Contrat manuel' },
+      lines: [{ description: 'Contrat', quantity: 1, unitPriceMinor: 0 }]
+    });
+    const manualDraftId = (await manualDraftResponse.json()).id;
+    assert.equal((await request(`/api/documents/${manualDraftId}/issue`, 'POST', {
+      confirm: true, number: 'MAUVAIS-2026-0001'
+    })).status, 400);
+    const manualIssue = await request(`/api/documents/${manualDraftId}/issue`, 'POST', {
+      confirm: true, number: 'CTR-2026-0001'
+    });
+    assert.equal(manualIssue.status, 200);
+    assert.equal((await manualIssue.json()).number, 'CTR-2026-0001');
+    assert.equal((await request('/api/document-numbers/claim', 'POST', {
+      type: 'contract', number: 'ctr-2026-0001'
+    })).status, 409);
+
     const invoiceDraftResponse = await request('/api/documents', 'POST', {
       type: 'invoice',
       clientId: `API-${engine}`,
@@ -254,7 +327,7 @@ for (const engine of ['json', 'sqlite']) {
     const issuedInvoice = await request(`/api/documents/${invoiceId}/issue`, 'POST', { confirm: true });
     const issuedInvoiceData = await issuedInvoice.json();
     assert.equal(issuedInvoice.status, 200);
-    assert.equal(issuedInvoiceData.number, 'INV-2026-000001');
+    assert.equal(issuedInvoiceData.number, 'FAC-2026-000001');
     const secondInvoiceResponse = await request('/api/documents', 'POST', {
       type: 'invoice',
       clientId: `API-${engine}`,
@@ -264,7 +337,7 @@ for (const engine of ['json', 'sqlite']) {
     });
     const secondInvoiceId = (await secondInvoiceResponse.json()).id;
     const secondIssuedInvoice = await request(`/api/documents/${secondInvoiceId}/issue`, 'POST', { confirm: true });
-    assert.equal((await secondIssuedInvoice.json()).number, 'INV-2026-000002');
+    assert.equal((await secondIssuedInvoice.json()).number, 'FAC-2026-000002');
     assert.equal((await request(`/api/documents/${invoiceId}`, 'GET').then(response => response.json())).document.totalMinor, 2160);
     assert.equal((await request(`/api/documents/${invoiceId}/payments`, 'POST', { amountMinor: 1000 })).status, 201);
     const partialInvoice = (await request(`/api/documents/${invoiceId}`, 'GET').then(response => response.json())).document;
@@ -288,12 +361,22 @@ for (const engine of ['json', 'sqlite']) {
     assert.equal(dashboardData.overdueTasks, 1);
     assert.equal(dashboardData.draftDocuments, 1);
 
+    const creditNoteResponse = await request(`/api/documents/${invoiceId}/credit-notes`, 'POST', {});
+    assert.equal(creditNoteResponse.status, 201);
+    const creditNoteId = (await creditNoteResponse.json()).id;
+    const creditNote = await request(`/api/documents/${creditNoteId}`, 'GET').then(response => response.json());
+    assert.equal(creditNote.document.type, 'credit_note');
+    assert.equal(creditNote.document.payload.sourceDocumentId, invoiceId);
+    const issuedCreditNote = await request(`/api/documents/${creditNoteId}/issue`, 'POST', { confirm: true });
+    assert.equal(issuedCreditNote.status, 200);
+    assert.match((await issuedCreditNote.json()).number, /^AVOIR-/);
+
     const createDocument = await request(`/api/clients/API-${engine}/documents`, 'POST', {
       type: 'DEVIS', ref: 'DEV-API-001'
     });
     assert.equal(createDocument.status, 200);
     const allDocuments = await request('/api/documents/all', 'GET');
-    assert.equal((await allDocuments.json()).documents.length, 1);
+    assert.equal((await allDocuments.json()).documents.length, 2);
 
     const pdf = Buffer.from('%PDF-1.7\napi').toString('base64');
     const upload = await request(`/api/clients/API-${engine}/files`, 'POST', {

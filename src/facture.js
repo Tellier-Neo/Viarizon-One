@@ -7,6 +7,7 @@ class FactureManager {
         this.prestations = [];
         this.currentEditIndex = -1;
         this.crmClientId = '';
+        this.documentNumberClaimed = false;
         const company = window.crmPreferences.company();
         this.factureData = {
             numero: '',
@@ -38,13 +39,7 @@ class FactureManager {
             total: 0,
             mentionsComplementaires: ''
         };
-        this.factureData.numero = this.generateFactureNumber();
         this.init();
-    }
-
-    // Génération du numéro de facture selon le type
-    generateFactureNumber() {
-        return window.crmPreferences.nextDocumentNumber('invoice', 'FAC');
     }
 
     // Label du type de facture
@@ -128,11 +123,12 @@ class FactureManager {
 
                     <!-- Références -->
                     <div class="form-section">
-                        <h3>Références et Liaisons</h3>
+                        <h3 class="invoice-references-heading">Références contractuelles <span class="optional-field-badge" style="display:inline-flex; align-items:center; margin-left:auto; padding:4px 9px; border:1px solid var(--outline-teal, #51a995); border-radius:999px; background:var(--surface-soft, #edf7f4); color:var(--outline-teal, #26715f); font-size:10px; font-weight:750; letter-spacing:.06em; line-height:1.2; white-space:nowrap;">FACULTATIF</span></h3>
+                        <p class="preferences-description">Les références de devis et de contrat peuvent rester vides ; elles n’empêchent ni l’aperçu ni l’export de la facture.</p>
                         <div class="form-grid">
-                            <input type="text" id="ref-devis" placeholder="Référence du devis (facultatif)" value="${window.escapeHtml(this.factureData.references.devis)}">
-                            <input type="text" id="ref-contrat" placeholder="Référence du contrat (facultatif)" value="${window.escapeHtml(this.factureData.references.contrat)}">
-                            <input type="text" id="ref-cahier" placeholder="Référence cahier des charges (optionnel)" value="${window.escapeHtml(this.factureData.references.cahierCharges)}">
+                            <input type="text" id="ref-devis" aria-label="Référence du devis, facultative" placeholder="Référence du devis (facultatif)" value="${window.escapeHtml(this.factureData.references.devis)}">
+                            <input type="text" id="ref-contrat" aria-label="Référence du contrat, facultative" placeholder="Référence du contrat (facultatif)" value="${window.escapeHtml(this.factureData.references.contrat)}">
+                            <input type="text" id="ref-cahier" aria-label="Référence du cahier des charges, facultative" placeholder="Référence du cahier des charges (facultatif)" value="${window.escapeHtml(this.factureData.references.cahierCharges)}">
                         </div>
                         <div class="notice-panel notice-info" style="margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 0.9em;">
                             Ajoutez les références utiles à cette facture, le cas échéant.
@@ -191,6 +187,8 @@ class FactureManager {
                     <!-- Prestations -->
                     <div class="form-section">
                         <h3>Prestations</h3>
+                        <label for="invoice-catalog-select">Ajouter depuis le catalogue partagé</label>
+                        <select id="invoice-catalog-select"><option value="">Chargement du catalogue…</option></select>
                         <div class="add-prestation">
                             <input type="text" id="prestation-nom" placeholder="Nom de la prestation">
                             <select id="prestation-type">
@@ -213,6 +211,7 @@ class FactureManager {
 
                     <!-- Boutons d'action -->
                     <div class="devis-actions">
+                        <button id="save-invoice-draft" class="btn-secondary">Enregistrer le brouillon CRM</button>
                         <button id="generate-pdf-btn" class="generate-btn">Générer PDF</button>
                         <button id="preview-btn" class="preview-btn">Aperçu</button>
                         <button id="reset-btn" class="reset-btn">Réinitialiser</button>
@@ -229,6 +228,7 @@ class FactureManager {
         window.crmDocumentAssociation.loadClients(this.crmClientId, clientId => {
             this.crmClientId = clientId;
         });
+        this.loadCatalog();
     }
 
     // Attacher les événements pour les changements
@@ -238,10 +238,6 @@ class FactureManager {
         typeRadios.forEach(radio => {
             radio.addEventListener('change', (e) => {
                 this.factureData.type = e.target.value;
-                // Regénérer le numéro si le type change
-                if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode !== 'manual') {
-                    this.factureData.numero = this.generateFactureNumber();
-                }
                 this.render(); // Re-render pour mettre à jour l'affichage
             });
         });
@@ -270,6 +266,8 @@ class FactureManager {
         if (addBtn) {
             addBtn.addEventListener('click', () => this.addPrestation());
         }
+        document.getElementById('save-invoice-draft')?.addEventListener('click', () => this.saveCrmDraft());
+        document.getElementById('invoice-catalog-select')?.addEventListener('change', event => this.applyCatalogItem(event.target.value));
 
         // Événements pour les boutons d'actions
         const generateBtn = document.getElementById('generate-pdf-btn');
@@ -297,8 +295,38 @@ class FactureManager {
         });
         document.getElementById('facture-numero-manuel')?.addEventListener('input', event => {
             const numberLabel = document.querySelector('.devis-info span:first-child');
+            this.factureData.numero = event.target.value.trim();
+            this.documentNumberClaimed = false;
             if (numberLabel) numberLabel.innerHTML = `<strong>N° Facture:</strong> ${window.escapeHtml(event.target.value.trim() || 'à saisir')}`;
         });
+    }
+
+    async loadCatalog() {
+        const select = document.getElementById('invoice-catalog-select');
+        if (!select) return;
+        try {
+            const response = await window.crmPreferences.apiFetch('/api/catalog-items');
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Catalogue indisponible.');
+            this.catalogItems = result.items || [];
+            select.replaceChildren(new Option('Choisir un produit ou une prestation…', ''), ...this.catalogItems.map(item => new Option(`${item.category} · ${item.name}`, item.id)));
+        } catch { select.replaceChildren(new Option('Catalogue indisponible', '')); }
+    }
+
+    applyCatalogItem(id) {
+        const item = this.catalogItems?.find(entry => entry.id === id);
+        if (!item) return;
+        document.getElementById('prestation-nom').value = item.name;
+        document.getElementById('prestation-type').value = 'prestation';
+        document.getElementById('prestation-prix').value = (item.priceMinor / 100).toFixed(2);
+    }
+
+    async saveCrmDraft() {
+        try {
+            const result = await window.crmDocumentAssociation.saveDraft('invoice', `Facture${this.factureData.destinataire.nom ? ` · ${this.factureData.destinataire.nom}` : ''}`, this.factureData,
+                this.factureData.prestations.map(item => ({ description: item.nom, amount: item.prix })));
+            alert(`Brouillon enregistré dans le CRM (ID ${result.id}).`);
+        } catch (error) { alert(error.message); }
     }
 
     // Sauvegarder la valeur d'un champ
@@ -447,19 +475,36 @@ class FactureManager {
         this.factureData.total = this.calculateTotal();
     }
 
+    async ensureDocumentNumber() {
+        if (this.documentNumberClaimed && this.factureData.numero) return true;
+        try {
+            if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual') {
+                this.factureData.numero = window.crmPreferences.formatManualDocumentNumber('invoice', document.getElementById('facture-numero-manuel')?.value);
+                if (!this.factureData.numero) {
+                    alert('Veuillez saisir le numéro de facture.');
+                    return false;
+                }
+                await window.crmPreferences.claimDocumentNumber('invoice', this.factureData.numero);
+            } else {
+                this.factureData.numero = await window.crmPreferences.nextDocumentNumber('invoice', new Date());
+            }
+            this.documentNumberClaimed = true;
+            const numberLabel = document.querySelector('.devis-info span:first-child');
+            if (numberLabel) numberLabel.innerHTML = `<strong>N° Facture:</strong> ${window.escapeHtml(this.factureData.numero)}`;
+            return true;
+        } catch (error) {
+            alert(error.message);
+            return false;
+        }
+    }
+
     // Générer le PDF
     async generatePDF() {
-        if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual') {
-            this.factureData.numero = window.crmPreferences.formatManualDocumentNumber('invoice', document.getElementById('facture-numero-manuel')?.value);
-        }
-        if (!this.factureData.numero) {
-            alert('Veuillez saisir le numéro de facture.');
-            return;
-        }
         if (!this.factureData.type) {
             alert('Sélectionnez le type de facture.');
             return;
         }
+        if (!await this.ensureDocumentNumber()) return;
 
         try {
             const factureHTML = this.generateFactureHTML();
@@ -604,14 +649,12 @@ class FactureManager {
     }
 
     // Aperçu de la facture
-    previewFacture() {
-        if (window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual') {
-            this.factureData.numero = window.crmPreferences.formatManualDocumentNumber('invoice', document.getElementById('facture-numero-manuel')?.value);
-        }
-        if (!this.factureData.numero) {
-            alert('Veuillez saisir le numéro de facture.');
+    async previewFacture() {
+        if (!this.factureData.type) {
+            alert('Sélectionnez le type de facture.');
             return;
         }
+        if (!await this.ensureDocumentNumber()) return;
         const html = this.generateFactureHTML();
         const newWindow = window.open('', '_blank');
         newWindow.document.write(html);
@@ -643,7 +686,7 @@ class FactureManager {
                 total: 0,
                 mentionsComplementaires: ''
             };
-            this.factureData.numero = this.generateFactureNumber();
+            this.documentNumberClaimed = false;
             this.prestations = [];
             this.currentEditIndex = -1;
             this.render();

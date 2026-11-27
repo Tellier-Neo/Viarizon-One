@@ -13,7 +13,7 @@ class ContratModule {
         siret: company.siret || "",
         tva: company.vatNumber || "",
       },
-      numero: this.generateNumero(),
+      numero: "",
       date: new Date().toLocaleDateString(window.crmPreferences.locale()),
       titre: "",
       clientType: "",
@@ -38,11 +38,8 @@ class ContratModule {
       dateSignatureClient: "",
     };
     this.allClauses = [];
+    this.documentNumberClaimed = false;
     this.init();
-  }
-
-  generateNumero() {
-    return window.crmPreferences.nextDocumentNumber('contract', 'CTR');
   }
 
   init() {
@@ -54,32 +51,32 @@ class ContratModule {
     const contentArea = document.getElementById("content-area");
     contentArea.innerHTML = `
       <style id="contrat-inline-style">
-        .contrat-container { max-width:1180px; margin:28px auto 72px; padding:34px 42px; background:#fff; border:1px solid #d9e2e7; border-radius:10px; font-family:'Segoe UI', Arial, sans-serif; box-shadow:0 4px 10px rgba(0,0,0,0.04); }
-        .contrat-header { display:flex; justify-content:space-between; gap:40px; align-items:flex-start; padding-bottom:20px; margin-bottom:32px; border-bottom:2px solid #d9e2e7; }
-        .document-type { margin:0; font-size:2rem; font-weight:700; letter-spacing:.5px; color:#164a2f; }
-        .document-subtitle { font-size:1rem; margin-top:8px; color:#4d5b60; font-weight:500; }
-        .header-right { display:flex; flex-direction:column; gap:12px; align-items:flex-end; }
-        .document-number { font-size:0.7rem; letter-spacing:.6px; font-weight:600; background:#eef5f0; color:#2e493a; padding:6px 12px; border:1px solid #c7d7cd; border-radius:4px; }
-        .contrat-actions { display:flex; gap:10px; }
+        .contrat-container { max-width:1600px; margin:0 auto; padding:0; background:transparent; border:0; border-radius:0; font-family:inherit; box-shadow:none; }
+        .contrat-header { display:flex; justify-content:space-between; gap:18px; align-items:center; }
+        .contrat-heading { min-width:0; }
+        .contrat-header h1 { margin:0 0 8px; color:var(--text); font-size:21px; font-weight:650; }
+        .contrat-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+        .contrat-header-actions { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
         .btn-admin { background:#164a2f; color:#fff; border:none; padding:10px 20px; font-size:14px; font-weight:600; letter-spacing:.3px; border-radius:6px; cursor:pointer; transition:.25s background, .25s box-shadow, .25s transform; }
         .btn-admin:hover { background:#0f3823; box-shadow:0 2px 6px rgba(0,0,0,0.15); }
         .btn-admin.preview { background:#1c7047; }
         .btn-admin.preview:hover { background:#165a38; }
         .btn-admin.export { background:#e8cd55; color:#3a330a; }
         .btn-admin.export:hover { background:#d4b63c; }
-        .contrat-sections-group { border:1px solid #d9e2e7; border-radius:10px; background:#fff; overflow:hidden; margin-bottom:24px; }
-        .section-group-header { display:flex; align-items:center; gap:14px; padding:16px 22px; position:relative; }
-        .section-group-header h2 { margin:0; font-size:0.95rem; font-weight:700; letter-spacing:.5px; }
-        .section-badge { font-size:0.6rem; font-weight:700; letter-spacing:1px; padding:6px 12px 5px; border-radius:40px; text-transform:uppercase; }
-        .admin-section { background:linear-gradient(135deg,#e3f5eb 0%, #fff 120px); border-left:6px solid #1c7047; }
-        .admin-header h2 { color:#1c7047; }
-        .admin-badge { background:#1c7047; color:#fff; }
-        .legal-section { background:linear-gradient(135deg,#eceff1 0%, #fff 140px); border-left:6px solid #6b7280; }
-        .legal-header h2 { color:#555b63; }
-        .legal-badge { background:#6b7280; color:#fff; }
-        .form-section { padding:24px 28px 30px; }
-        .form-row { display:flex; flex-wrap:wrap; gap:26px; margin-bottom:16px; }
-        .form-field { flex:1 1 260px; display:flex; flex-direction:column; gap:6px; }
+        .contrat-sections-group { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); overflow:hidden; margin-bottom:12px; }
+        .section-group-header { display:flex; align-items:center; gap:10px; padding:11px 15px; position:relative; background:var(--surface-soft); border-bottom:1px solid var(--border); }
+        .section-group-header h2 { margin:0; color:var(--text); font-size:14px; font-weight:650; letter-spacing:0; }
+        .section-badge { font-size:10px; font-weight:650; letter-spacing:.04em; padding:4px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text-muted); text-transform:uppercase; }
+        .optional-badge { display:inline-flex; align-items:center; margin-left:auto; padding:4px 9px; border:1px solid var(--outline-teal); border-radius:999px; background:var(--surface); color:var(--outline-teal); font-size:10px; font-weight:700; letter-spacing:.04em; line-height:1.2; white-space:nowrap; }
+        .admin-section { background:var(--surface); border-left:3px solid var(--outline-blue); }
+        .admin-header h2 { color:var(--text); }
+        .admin-badge { border-color:var(--outline-blue); background:var(--accent-soft); color:var(--accent); }
+        .legal-section { background:var(--surface); border-left:3px solid var(--outline-violet); }
+        .legal-header h2 { color:var(--text); }
+        .legal-badge { border-color:var(--outline-violet); background:var(--surface); color:var(--outline-violet); }
+        .form-section { padding:14px 15px 16px; }
+        .form-row { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; }
+        .form-field { flex:1 1 240px; display:flex; flex-direction:column; gap:6px; }
         .form-field.full { flex:1 1 100%; }
         .form-field label { font-size:0.7rem; letter-spacing:.6px; text-transform:uppercase; font-weight:600; color:#4c5d52; }
         .form-field input, .form-field select, .form-field textarea { padding:12px 16px; border:2px solid #c0d2c7; border-radius:8px; font-size:14px; background:#fff; transition:.18s border, .18s box-shadow; }
@@ -96,14 +93,18 @@ class ContratModule {
         .clauses-table .type-commun { background:#f3f4f6; color:#6b7280; }
       </style>
       <div class="contrat-container">
-        <div class="contrat-header">
-          <div class="header-left">
-            <div class="document-type">CONTRAT PROFESSIONNEL</div>
-            <div class="document-subtitle">Contrat de prestation</div>
+        <div class="contrat-header devis-header">
+          <div class="contrat-heading">
+            <h1>Créateur de contrat</h1>
+            <div class="devis-info">
+              <span><strong>N° Contrat :</strong> ${window.escapeHtml(this.contratData.numero || 'à saisir')}</span>
+              <span><strong>Date :</strong> ${window.escapeHtml(this.contratData.date)}</span>
+            </div>
           </div>
-          <div class="header-right">
-            ${window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual' ? `<label class="manual-number-field" for="contrat-numero-manuel">Numéro du contrat<input id="contrat-numero-manuel" maxlength="64" value="${window.escapeHtml(this.contratData.numero)}" placeholder="Saisir le numéro"></label>` : `<div class="document-number">N° ${window.escapeHtml(this.contratData.numero)}</div>`}
+          <div class="contrat-header-actions">
+            ${window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual' ? `<label class="manual-number-field" for="contrat-numero-manuel">Numéro du contrat<input id="contrat-numero-manuel" maxlength="64" value="${window.escapeHtml(this.contratData.numero)}" placeholder="Saisir le numéro"></label>` : ''}
             <div class="contrat-actions">
+              <button id="contrat-save-draft" class="btn-admin">Enregistrer brouillon CRM</button>
               <button id="contrat-preview" class="btn-admin preview">Aperçu</button>
               <button id="contrat-export" class="btn-admin export">Exporter en PDF</button>
             </div>
@@ -113,7 +114,7 @@ class ContratModule {
         <!-- Section Entreprise Initiatrice -->
         <div class="contrat-sections-group admin-section">
           <div class="section-group-header admin-header">
-            <h2>ENTREPRISE INITIATRICE</h2>
+            <h2>Entreprise initiatrice</h2>
             <span class="section-badge admin-badge">OBLIGATOIRE</span>
           </div>
           <div class="form-section">
@@ -170,7 +171,7 @@ class ContratModule {
         <!-- Section Type de Client -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
-            <h2>TYPE DE CONTRACTANT</h2>
+            <h2>Type de contractant</h2>
             <span class="section-badge legal-badge">OBLIGATOIRE</span>
           </div>
           <div class="form-section">
@@ -204,21 +205,21 @@ class ContratModule {
             <div id="client-fields"></div>
           </div>
         </div>
-        <!-- Section Références Obligatoires -->
+        <!-- Section Références facultatives -->
         <div class="contrat-sections-group admin-section">
           <div class="section-group-header admin-header">
-            <h2>RÉFÉRENCES CONTRACTUELLES</h2>
-            <span class="section-badge admin-badge">OBLIGATOIRE</span>
+            <h2>Références contractuelles</h2>
+            <span class="section-badge optional-badge">FACULTATIF</span>
           </div>
           <div class="form-section">
             <div class="form-row">
               <div class="form-field">
-                <label>Référence du devis signé *</label>
-                <input type="text" id="ref-devis" placeholder="Référence du devis" required>
+                <label for="ref-devis">Référence du devis signé (facultatif)</label>
+                <input type="text" id="ref-devis" placeholder="Référence du devis">
               </div>
               <div class="form-field">
-                <label>Référence du cahier des charges *</label>
-                <input type="text" id="ref-cdc" placeholder="Référence du cahier des charges" required>
+                <label for="ref-cdc">Référence du cahier des charges (facultatif)</label>
+                <input type="text" id="ref-cdc" placeholder="Référence du cahier des charges">
               </div>
             </div>
           </div>
@@ -226,7 +227,7 @@ class ContratModule {
         <!-- Section Projet -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
-            <h2>INFORMATIONS PROJET</h2>
+            <h2>Informations projet</h2>
             <span class="section-badge legal-badge">OBLIGATOIRE</span>
           </div>
           <div class="form-section">
@@ -247,7 +248,7 @@ class ContratModule {
         <!-- Section Clauses Contractuelles -->
         <div class="contrat-sections-group legal-section">
           <div class="section-group-header legal-header">
-            <h2>CLAUSES CONTRACTUELLES</h2>
+            <h2>Clauses contractuelles</h2>
             <span class="section-badge legal-badge">PERSONNALISABLE</span>
           </div>
           <div class="form-section">
@@ -369,8 +370,10 @@ class ContratModule {
     setTimeout(() => {
       const previewBtn = document.getElementById("contrat-preview");
       const exportBtn = document.getElementById("contrat-export");
+      const saveDraftBtn = document.getElementById("contrat-save-draft");
       if (previewBtn) previewBtn.onclick = () => this.generatePreview();
       if (exportBtn) exportBtn.onclick = () => this.exportPDF();
+      if (saveDraftBtn) saveDraftBtn.onclick = () => this.saveCrmDraft();
     }, 0);
     const manualNumber = document.getElementById('contrat-numero-manuel');
     if (manualNumber) manualNumber.addEventListener('input', event => { this.contratData.numero = event.target.value.trim(); });
@@ -393,44 +396,26 @@ class ContratModule {
       const clauseSelect = document.getElementById("clause-select");
       const addClauseBtn = document.getElementById("add-clause-btn");
       const clausesTableBody = document.getElementById("clauses-table-body");
-      this.allClauses = [];
-      // Charger les clauses depuis JSON
-      const files = [
-        { file: "clauses_paiement.json", category: "Paiement & acompte" },
-        { file: "clauses_livraison.json", category: "Livraison, délai et retards" },
-        { file: "clauses_maintenance.json", category: "Maintenance, garantie & support" },
-        { file: "clauses_propriete_intellectuelle.json", category: "Propriété intellectuelle & droits d’auteur" },
-        { file: "clauses_finance.json", category: "Conditions financières" },
-        { file: "clauses_propriete_legale.json", category: "Propriété intellectuelle, droits d’auteur & mentions légales" },
-        { file: "clauses_confidentialite.json", category: "Confidentialité, données clients & RGPD" },
-        { file: "clauses_resiliation.json", category: "Résiliation, annulation & sanctions" },
-        { file: "clauses_licence.json", category: "Licence d’utilisation & droits" },
-        { file: "clauses_rgpd_donnees.json", category: "Confidentialité, données personnelles & RGPD" },
-        { file: "clauses_resiliation_force_majeure.json", category: "Résiliation, force majeure & conséquences" },
-        { file: "clauses_litiges.json", category: "Litiges, médiation, juridiction & loi applicable" }
-      ];
       const loadAllClauses = async () => {
-        for (const { file, category } of files) {
-          try {
-            const res = await fetch(file);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const clauses = await res.json();
-            clauses.forEach((clause) => {
-              clause.category = category;
-              this.allClauses.push(clause);
-            });
-          } catch (e) {
-            console.error(e);
-          }
+        try {
+          const response = await window.crmPreferences.apiFetch('/api/contract-clauses');
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Impossible de charger les clauses.');
+          this.allClauses = Array.isArray(result.clauses) ? result.clauses : [];
+        } catch (error) {
+          console.error('Bibliothèque de clauses indisponible:', error.message);
+          this.allClauses = [];
         }
-        clauseSelect.innerHTML =
-          '<option value="">-- Choisir une clause --</option>';
+        clauseSelect.replaceChildren(new Option('-- Choisir une clause --', ''));
         this.allClauses.forEach((clause) => {
           const opt = document.createElement("option");
           opt.value = clause.id;
           opt.textContent = `[${clause.category}] ${clause.nom}`;
           clauseSelect.appendChild(opt);
         });
+        if (!this.allClauses.length) {
+          clauseSelect.options[0].textContent = 'Bibliothèque partagée indisponible ou vide';
+        }
       };
       loadAllClauses();
       if (addClauseBtn) {
@@ -439,14 +424,7 @@ class ContratModule {
           if (!selectedId) return;
           const clause = this.allClauses.find((c) => c.id === selectedId);
           if (!clause) return;
-          let type = "Commun";
-          if (clause.nom.includes("(B2B)")) type = "B2B";
-          else if (clause.nom.includes("(B2C)")) type = "B2C";
-          else if (
-            clause.nom.includes("(B2B & B2C)") ||
-            clause.nom.includes("(B2B/B2C)")
-          )
-            type = "Commun";
+          const type = clause.clientType || (clause.nom.includes("(B2B)") ? "B2B" : clause.nom.includes("(B2C)") ? "B2C" : "Commun");
           const typeBadgeClass =
             type === "B2B"
               ? "type-b2b"
@@ -468,6 +446,14 @@ class ContratModule {
         };
       }
     }, 0);
+  }
+
+  async saveCrmDraft() {
+    try {
+      const title = `Contrat${this.contratData.client?.nom ? ` · ${this.contratData.client.nom}` : ''}`;
+      const result = await window.crmDocumentAssociation.saveDraft('contract', title, this.contratData);
+      alert(`Brouillon enregistré dans le CRM (ID ${result.id}).`);
+    } catch (error) { alert(error.message); }
   }
 
   bindDataEvents() {
@@ -749,10 +735,10 @@ class ContratModule {
   validateForm() {
     if (window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual') {
       this.contratData.numero = window.crmPreferences.formatManualDocumentNumber('contract', document.getElementById('contrat-numero-manuel')?.value);
-    }
-    if (!this.contratData.numero) {
-      alert('Veuillez saisir le numéro du contrat.');
-      return false;
+      if (!this.contratData.numero) {
+        alert('Veuillez saisir le numéro du contrat.');
+        return false;
+      }
     }
     if (!this.contratData.clientType) {
       alert("Sélectionnez un type de client.");
@@ -763,8 +749,6 @@ class ContratModule {
       "entreprise-initiateur",
       "entreprise-poste",
       "entreprise-adresse",
-      "ref-devis",
-      "ref-cdc",
       "projet-nom",
       "client-nom",
       "client-email",
@@ -779,22 +763,43 @@ class ContratModule {
     return true;
   }
 
-  generatePreview() {
+  async ensureDocumentNumber() {
+    if (this.documentNumberClaimed && this.contratData.numero) return true;
+    try {
+      if (window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual') {
+        this.contratData.numero = window.crmPreferences.formatManualDocumentNumber('contract', document.getElementById('contrat-numero-manuel')?.value);
+        await window.crmPreferences.claimDocumentNumber('contract', this.contratData.numero);
+      } else {
+        this.contratData.numero = await window.crmPreferences.nextDocumentNumber('contract', new Date());
+      }
+      this.documentNumberClaimed = true;
+      const numberLabel = document.querySelector('.contrat-header .devis-info span:first-child');
+      if (numberLabel) numberLabel.innerHTML = `<strong>N° Contrat :</strong> ${window.escapeHtml(this.contratData.numero)}`;
+      return true;
+    } catch (error) {
+      alert(error.message);
+      return false;
+    }
+  }
+
+  async generatePreview() {
     if (!this.validateForm()) {
       alert("Veuillez remplir tous les champs obligatoires.");
       return;
     }
+    if (!await this.ensureDocumentNumber()) return;
     this.collectFormData();
     const clauses = this.getSelectedClauses();
     const pdfContent = this.generateContratHTML(this.contratData, clauses);
     this.showPreviewModal(pdfContent);
   }
 
-  exportPDF() {
+  async exportPDF() {
     if (!this.validateForm()) {
       alert("Veuillez remplir tous les champs obligatoires.");
       return;
     }
+    if (!await this.ensureDocumentNumber()) return;
     this.collectFormData();
     const clauses = this.getSelectedClauses();
     const pdfContent = this.generateContratHTML(this.contratData, clauses);

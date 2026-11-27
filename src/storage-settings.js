@@ -5,6 +5,10 @@ class StorageSettingsModule {
     this.preferences = null;
     this.settingsPath = '';
     this.pendingLogoDataUrl = '';
+    this.sharedStorageEngine = '';
+    this.contractClauses = [];
+    this.editingClauseId = '';
+    this.catalogItems = [];
     this.render();
   }
 
@@ -15,37 +19,40 @@ class StorageSettingsModule {
         <h1>Paramètres</h1>
         <p>Personnalisez l’apparence et les valeurs proposées par défaut dans les documents.</p>
       </header>
-      <section class="storage-settings app-preferences-panel" aria-labelledby="app-preferences-heading">
+      <section class="storage-settings app-preferences-panel settings-panel--preferences" aria-labelledby="app-preferences-heading">
         <div class="settings-panel-heading">
           <div>
             <h2 id="app-preferences-heading">Préférences de l’application</h2>
-            <p>Enregistrées sur cet ordinateur dans votre dossier utilisateur.</p>
+            <p>Apparence locale ; profil d’entreprise et réglages documentaires partagés dans la base active.</p>
           </div>
           <button type="submit" class="btn" form="app-preferences-form">Enregistrer</button>
         </div>
         <form id="app-preferences-form">
-          <div class="app-preferences-layout">
-            <fieldset class="preferences-group appearance-group">
-              <legend>Affichage</legend>
-              <div class="preference-fields">
-                <label for="app-theme">Thème</label>
-                <select id="app-theme">
-                  <option value="light">Clair</option>
-                  <option value="dark">Sombre</option>
-                </select>
-                <label for="app-density">Densité des panneaux</label>
-                <select id="app-density">
-                  <option value="compact">Compacte</option>
-                  <option value="comfortable">Confortable</option>
-                </select>
-                <label class="preference-checkbox" for="app-start-fullscreen">
-                  <input id="app-start-fullscreen" type="checkbox">
-                  Démarrer en plein écran
-                </label>
-              </div>
-            </fieldset>
-            <details class="preferences-group">
-              <summary>Profil d’entreprise <span>Auto-remplit les informations de l’émetteur</span></summary>
+            <section class="preference-category preference-category--appearance" aria-labelledby="preference-appearance-heading">
+              <fieldset class="preferences-group appearance-group">
+                <legend id="preference-appearance-heading">Affichage</legend>
+                <div class="preference-fields">
+                  <label for="app-theme">Thème</label>
+                  <select id="app-theme">
+                    <option value="light">Clair</option>
+                    <option value="dark">Sombre</option>
+                  </select>
+                  <label for="app-density">Densité des panneaux</label>
+                  <select id="app-density">
+                    <option value="compact">Compacte</option>
+                    <option value="comfortable">Confortable</option>
+                  </select>
+                  <label class="preference-checkbox" for="app-start-fullscreen">
+                    <input id="app-start-fullscreen" type="checkbox">
+                    Démarrer en plein écran
+                  </label>
+                </div>
+              </fieldset>
+            </section>
+            <section class="preference-category preference-category--company" aria-labelledby="preference-company-heading">
+              <fieldset class="preferences-group">
+                <legend id="preference-company-heading">Profil d’entreprise</legend>
+                <p class="preferences-description">Auto-remplit les informations de l’émetteur dans les documents.</p>
               <div class="preference-fields preference-grid">
                 <label for="company-name">Nom de l’entreprise</label>
                 <input id="company-name" maxlength="255" autocomplete="organization">
@@ -70,9 +77,12 @@ class StorageSettingsModule {
                   <img id="company-logo-preview" alt="Aperçu du logo" hidden>
                 </div>
               </div>
-            </details>
-            <details class="preferences-group">
-              <summary>Valeurs documentaires <span>Valeurs de départ, modifiables pour chaque document</span></summary>
+              </fieldset>
+            </section>
+            <section class="preference-category preference-category--defaults" aria-labelledby="preference-defaults-heading">
+              <fieldset class="preferences-group">
+                <legend id="preference-defaults-heading">Valeurs documentaires</legend>
+                <p class="preferences-description">Valeurs de départ partagées, modifiables sur chaque document.</p>
               <div class="preference-fields preference-grid">
                 <label for="documents-locale">Format régional</label>
                 <select id="documents-locale">
@@ -91,6 +101,14 @@ class StorageSettingsModule {
                   <option value="CAD">CAD · Dollar canadien</option>
                   <option value="AUD">AUD · Dollar australien</option>
                 </select>
+                <label for="documents-jurisdiction">Juridiction documentaire</label>
+                <select id="documents-jurisdiction">
+                  <option value="FR">France</option><option value="BE">Belgique</option><option value="DE">Allemagne</option><option value="ES">Espagne</option><option value="NL">Pays-Bas</option><option value="LU">Luxembourg</option><option value="IE">Irlande</option><option value="IT">Italie</option><option value="PT">Portugal</option><option value="AT">Autriche</option>
+                </select>
+                <label for="documents-timezone">Fuseau horaire</label>
+                <input id="documents-timezone" maxlength="80" placeholder="Europe/Paris">
+                <label for="documents-fiscal-year">Mois de début de l’exercice</label>
+                <select id="documents-fiscal-year">${Array.from({ length: 12 }, (_, index) => `<option value="${index + 1}">${new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, index, 1)))}</option>`).join('')}</select>
                 <label for="documents-tax-rate">Taxe par défaut des brouillons (%)</label>
                 <input id="documents-tax-rate" type="number" min="0" max="100" step="0.01">
                 <label for="documents-quote-validity">Validité proposée des devis (jours)</label>
@@ -99,21 +117,24 @@ class StorageSettingsModule {
                 <input id="documents-payment-terms" type="number" min="0" max="365" step="1">
                 <p class="preferences-note">Le taux de taxe commence à 0 %. Vérifiez votre situation fiscale et les mentions requises pour chaque document.</p>
               </div>
-            </details>
-            <details class="preferences-group document-design-group">
-              <summary>Présentation et numérotation <span>Réglages indépendants pour devis, factures et contrats</span></summary>
+              </fieldset>
+            </section>
+            <section class="preference-category preference-category--documents" aria-labelledby="preference-documents-heading">
+              <fieldset class="preferences-group document-design-group">
+                <legend id="preference-documents-heading">Documents et numérotation</legend>
+                <p class="preferences-description">Styles indépendants pour devis, factures et contrats.</p>
               <div class="document-preferences-grid">
                 ${this.documentPreferenceMarkup('quote', 'Devis')}
                 ${this.documentPreferenceMarkup('invoice', 'Factures')}
                 ${this.documentPreferenceMarkup('contract', 'Contrats')}
               </div>
               <div class="document-style-preview" id="document-style-preview" aria-live="polite"></div>
-            </details>
-          </div>
+              </fieldset>
+            </section>
           <p id="app-preferences-status" class="settings-status" role="status" aria-live="polite"></p>
         </form>
       </section>
-      <section class="storage-settings">
+      <section class="storage-settings settings-panel--storage">
         <h2>Stockage des données</h2>
         <p>Choisissez où les données CRM sont enregistrées. Les changements de stockage sont refusés tant que le profil actuel contient des données non exportées.</p>
         <p>Les sauvegardes peuvent contenir des coordonnées client et des fichiers PDF. Conservez-les dans un emplacement protégé.</p>
@@ -149,7 +170,7 @@ class StorageSettingsModule {
         </form>
         <p id="storage-status" role="status" aria-live="polite"></p>
       </section>
-      <section class="storage-settings" aria-labelledby="pipeline-heading">
+      <section class="storage-settings settings-panel--pipeline" aria-labelledby="pipeline-heading">
         <h2 id="pipeline-heading">Pipeline commercial</h2>
         <p>Configurez les étapes utilisées pour suivre les prospects. Une étape gagnée et une étape perdue doivent rester actives.</p>
         <div id="pipeline-stages"></div>
@@ -159,7 +180,7 @@ class StorageSettingsModule {
         </div>
         <p id="pipeline-status" role="status" aria-live="polite"></p>
       </section>
-      <section class="storage-settings" aria-labelledby="numbering-heading">
+      <section class="storage-settings settings-panel--drafts" aria-labelledby="numbering-heading">
         <h2 id="numbering-heading">Préfixes des brouillons CRM</h2>
         <p>Ces préfixes servent aux brouillons émis depuis les fiches client. Les formats des créateurs Devis, Facture et Contrat se règlent plus haut.</p>
         <label for="draft-number-prefix-quote">Préfixe des devis</label>
@@ -170,10 +191,71 @@ class StorageSettingsModule {
         <input id="draft-number-prefix-contract" maxlength="20" autocomplete="off">
         <label for="draft-number-prefix-specification">Préfixe des cahiers des charges</label>
         <input id="draft-number-prefix-specification" maxlength="20" autocomplete="off">
+        <label for="draft-number-prefix-credit_note">Préfixe des avoirs</label>
+        <input id="draft-number-prefix-credit_note" maxlength="20" autocomplete="off">
         <div class="storage-actions">
           <button type="button" class="btn" id="numbering-save">Enregistrer la numérotation</button>
         </div>
         <p id="numbering-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="storage-settings settings-panel--library" aria-labelledby="clause-library-heading">
+        <div class="settings-panel-heading">
+          <div>
+            <h2 id="clause-library-heading">Bibliothèque partagée</h2>
+            <p>Clauses de contrat communes aux utilisateurs du stockage actif. Les catégories sont libres.</p>
+          </div>
+        </div>
+        <div class="clause-library-toolbar">
+          <label for="clause-library-filter">Catégorie affichée</label>
+          <select id="clause-library-filter"><option value="">Toutes les catégories</option></select>
+          <label for="clause-library-search">Recherche</label>
+          <input id="clause-library-search" type="search" placeholder="Nom, catégorie ou texte">
+          <div class="clause-library-import">
+            <label for="clause-library-import-file">Importer des clauses JSON</label>
+            <input id="clause-library-import-file" type="file" accept="application/json,.json">
+            <input id="clause-import-category" type="text" maxlength="120" placeholder="Catégorie pour les clauses sans catégorie">
+            <button type="button" class="btn outline" id="clause-library-import">Importer et ajouter</button>
+          </div>
+        </div>
+        <form id="contract-clause-form" class="clause-editor">
+          <h3 id="clause-editor-heading">Ajouter une clause</h3>
+          <input id="contract-clause-id" type="hidden">
+          <div class="clause-editor-grid">
+            <label for="contract-clause-name">Titre<input id="contract-clause-name" maxlength="255" required></label>
+            <label for="contract-clause-category">Catégorie libre<input id="contract-clause-category" maxlength="120" list="contract-clause-categories" required><datalist id="contract-clause-categories"></datalist></label>
+            <label for="contract-clause-nature">Nature<select id="contract-clause-nature"><option value="clause">Clause</option><option value="anti-clause">Anti-clause</option></select></label>
+            <label for="contract-clause-audience">Application<select id="contract-clause-audience"><option value="Commun">Commun</option><option value="B2B">B2B</option><option value="B2C">B2C</option></select></label>
+            <label class="clause-editor-text" for="contract-clause-text">Texte<textarea id="contract-clause-text" rows="4" maxlength="16000" required></textarea></label>
+          </div>
+          <div class="storage-actions">
+            <button type="submit" class="btn" id="contract-clause-save">Ajouter à la bibliothèque</button>
+            <button type="button" class="btn outline" id="contract-clause-cancel" hidden>Annuler la modification</button>
+          </div>
+          <p id="contract-clause-status" class="settings-status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="clause-library-table-wrap">
+          <table class="clause-library-table">
+            <thead><tr><th>Catégorie</th><th>Clause</th><th>Nature</th><th>Application</th><th>Actions</th></tr></thead>
+            <tbody id="contract-clause-library-body"></tbody>
+          </table>
+          <p id="contract-clause-empty" class="empty" hidden>Aucune clause ne correspond à ce filtre.</p>
+        </div>
+      </section>
+      <section class="storage-settings" aria-labelledby="catalog-heading">
+        <div class="settings-panel-heading"><div><h2 id="catalog-heading">Catalogue partagé</h2><p>Produits et prestations réutilisables dans les devis et factures de ce stockage.</p></div></div>
+        <form id="catalog-item-form" class="clause-editor">
+          <div class="clause-editor-grid">
+            <label>Nom<input id="catalog-name" maxlength="255" required></label>
+            <label>Catégorie libre<input id="catalog-category" maxlength="120" list="catalog-categories" value="Général"><datalist id="catalog-categories"></datalist></label>
+            <label>Description<input id="catalog-description" maxlength="2000"></label>
+            <label>Unité<input id="catalog-unit" maxlength="32" value="unité"></label>
+            <label>Prix HT (${window.escapeHtml(window.crmPreferences.currency())})<input id="catalog-price" type="number" min="0" step="0.01" required></label>
+            <label>Taxe (%)<input id="catalog-tax" type="number" min="0" max="100" step="0.01" value="0" required></label>
+          </div>
+          <div class="storage-actions"><button type="submit" class="btn">Ajouter au catalogue</button><button type="button" class="btn outline" id="catalog-export">Exporter JSON</button><label class="btn outline" for="catalog-import-file">Importer JSON</label><input id="catalog-import-file" type="file" accept="application/json,.json" hidden></div>
+          <p id="catalog-status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="clause-library-table-wrap"><table class="clause-library-table"><thead><tr><th>Catégorie</th><th>Produit ou prestation</th><th>Unité</th><th>Prix HT</th><th>Taxe</th><th>Actions</th></tr></thead><tbody id="catalog-items-body"></tbody></table><p id="catalog-empty" class="empty" hidden>Le catalogue est vide.</p></div>
       </section>
     `;
 
@@ -190,6 +272,27 @@ class StorageSettingsModule {
     document.getElementById('pipeline-add').addEventListener('click', () => this.addPipelineStage());
     document.getElementById('pipeline-save').addEventListener('click', () => this.savePipelineStages());
     document.getElementById('numbering-save').addEventListener('click', () => this.saveDocumentNumbering());
+    document.getElementById('contract-clause-form').addEventListener('submit', event => {
+      event.preventDefault();
+      this.saveContractClause();
+    });
+    document.getElementById('contract-clause-cancel').addEventListener('click', () => this.resetContractClauseForm());
+    document.getElementById('clause-library-import').addEventListener('click', () => this.importContractClauses());
+    document.getElementById('clause-library-filter').addEventListener('change', () => this.renderContractClauseLibrary());
+    document.getElementById('clause-library-search').addEventListener('input', () => this.renderContractClauseLibrary());
+    document.getElementById('contract-clause-library-body').addEventListener('click', event => {
+      const button = event.target.closest('[data-clause-action]');
+      if (!button) return;
+      if (button.dataset.clauseAction === 'edit') this.editContractClause(button.dataset.clauseId);
+      if (button.dataset.clauseAction === 'delete') this.deleteContractClause(button.dataset.clauseId);
+    });
+    document.getElementById('catalog-item-form').addEventListener('submit', event => { event.preventDefault(); this.saveCatalogItem(); });
+    document.getElementById('catalog-items-body').addEventListener('click', event => {
+      const button = event.target.closest('[data-catalog-delete]');
+      if (button) this.deleteCatalogItem(button.dataset.catalogDelete);
+    });
+    document.getElementById('catalog-export').addEventListener('click', () => this.exportCatalog());
+    document.getElementById('catalog-import-file').addEventListener('change', event => this.importCatalog(event.target.files[0]));
     document.getElementById('app-preferences-form').addEventListener('submit', event => {
       event.preventDefault();
       this.saveApplicationPreferences();
@@ -199,6 +302,7 @@ class StorageSettingsModule {
     document.querySelectorAll('[data-document-style], [data-number-mode], [data-number-prefix-enabled]').forEach(field => {
       field.addEventListener('change', () => this.updateDocumentStylePreview());
     });
+    document.getElementById('documents-fiscal-year').addEventListener('change', () => this.updateDocumentStylePreview());
     document.querySelectorAll('[data-number-prefix]').forEach(field => {
       field.addEventListener('input', () => this.updateDocumentStylePreview());
     });
@@ -206,6 +310,256 @@ class StorageSettingsModule {
     await this.load();
     await this.loadPipelineStages();
     await this.loadDocumentNumbering();
+    await this.loadContractClauseLibrary();
+    await this.loadCatalog();
+  }
+
+  async loadContractClauseLibrary() {
+    const status = document.getElementById('contract-clause-status');
+    if (!status) return;
+    status.textContent = 'Chargement de la bibliothèque partagée…';
+    try {
+      const response = await this.apiFetch('/api/contract-clauses');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de charger les clauses.');
+      this.contractClauses = Array.isArray(result.clauses) ? result.clauses : [];
+      this.renderContractClauseLibrary();
+      status.textContent = `${this.contractClauses.length} clause(s) partagée(s) dans le stockage actif.`;
+    } catch (error) {
+      status.textContent = `Bibliothèque partagée indisponible : ${error.message}`;
+    }
+  }
+
+  async loadCatalog() {
+    try {
+      const response = await this.apiFetch('/api/catalog-items');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Catalogue indisponible.');
+      this.catalogItems = Array.isArray(result.items) ? result.items : [];
+      this.renderCatalog();
+    } catch (error) {
+      document.getElementById('catalog-status').textContent = error.message;
+    }
+  }
+
+  renderCatalog() {
+    const body = document.getElementById('catalog-items-body');
+    if (!body) return;
+    const categories = [...new Set(this.catalogItems.map(item => item.category).filter(Boolean))];
+    document.getElementById('catalog-categories').replaceChildren(...categories.map(category => new Option(category, category)));
+    body.innerHTML = this.catalogItems.map(item => `
+      <tr><td>${window.escapeHtml(item.category)}</td><td><strong>${window.escapeHtml(item.name)}</strong><small>${window.escapeHtml(item.description)}</small></td>
+      <td>${window.escapeHtml(item.unit)}</td><td>${window.escapeHtml(window.crmPreferences.formatCurrency(item.priceMinor / 100))}</td>
+      <td>${window.escapeHtml(item.taxPercent)}%</td><td><button type="button" class="btn outline" data-catalog-delete="${window.escapeHtml(item.id)}">Supprimer</button></td></tr>`).join('');
+    document.getElementById('catalog-empty').hidden = this.catalogItems.length > 0;
+  }
+
+  async saveCatalogItem(itemOverride) {
+    const status = document.getElementById('catalog-status');
+    const item = itemOverride || {
+      name: document.getElementById('catalog-name').value.trim(),
+      category: document.getElementById('catalog-category').value.trim(),
+      description: document.getElementById('catalog-description').value.trim(),
+      unit: document.getElementById('catalog-unit').value.trim() || 'unité',
+      priceMinor: Math.round(Number(document.getElementById('catalog-price').value) * 100),
+      taxPercent: Number(document.getElementById('catalog-tax').value)
+    };
+    try {
+      const response = await this.apiFetch('/api/catalog-items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible d’enregistrer cet élément.');
+      this.catalogItems = result.items;
+      this.renderCatalog();
+      if (!itemOverride) document.getElementById('catalog-item-form').reset();
+      status.textContent = 'Élément partagé enregistré.';
+    } catch (error) {
+      status.textContent = error.message;
+      if (itemOverride) throw error;
+    }
+  }
+
+  async deleteCatalogItem(id) {
+    try {
+      const response = await this.apiFetch(`/api/catalog-items/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Suppression impossible.');
+      this.catalogItems = this.catalogItems.filter(item => item.id !== id);
+      this.renderCatalog();
+      document.getElementById('catalog-status').textContent = 'Élément retiré du catalogue partagé.';
+    } catch (error) { document.getElementById('catalog-status').textContent = error.message; }
+  }
+
+  exportCatalog() {
+    const blob = new Blob([JSON.stringify({ items: this.catalogItems }, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'viarizon-catalogue.json';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  async importCatalog(file) {
+    if (!file) return;
+    const status = document.getElementById('catalog-status');
+    try {
+      const content = JSON.parse(await file.text());
+      const items = Array.isArray(content) ? content : content.items;
+      if (!Array.isArray(items)) throw new Error('Le JSON doit contenir un tableau « items ».');
+      for (const item of items) {
+        if (!item || typeof item !== 'object') throw new Error('Un élément du catalogue est invalide.');
+        const priceMinor = Number.isSafeInteger(item.priceMinor) ? item.priceMinor : Math.round(Number(item.price) * 100);
+        await this.saveCatalogItem({ ...item, id: undefined, priceMinor });
+      }
+      status.textContent = `${items.length} élément(s) importé(s).`;
+    } catch (error) { status.textContent = `Import impossible : ${error.message}`; }
+  }
+
+  renderContractClauseLibrary() {
+    const tbody = document.getElementById('contract-clause-library-body');
+    const filter = document.getElementById('clause-library-filter');
+    const datalist = document.getElementById('contract-clause-categories');
+    if (!tbody || !filter || !datalist) return;
+
+    const selectedCategory = filter.value;
+    const categories = [...new Set(this.contractClauses.map(clause => clause.category).filter(Boolean))]
+      .sort((left, right) => left.localeCompare(right, 'fr'));
+    filter.replaceChildren(new Option('Toutes les catégories', ''), ...categories.map(category => new Option(category, category)));
+    if (categories.includes(selectedCategory)) filter.value = selectedCategory;
+    datalist.replaceChildren(...categories.map(category => new Option(category, category)));
+
+    const query = document.getElementById('clause-library-search').value.trim().toLocaleLowerCase('fr');
+    const visible = this.contractClauses.filter(clause => {
+      if (filter.value && clause.category !== filter.value) return false;
+      if (!query) return true;
+      return [clause.nom, clause.category, clause.texte].some(value => String(value || '').toLocaleLowerCase('fr').includes(query));
+    });
+    tbody.innerHTML = visible.map(clause => `
+      <tr>
+        <td>${window.escapeHtml(clause.category)}</td>
+        <td><strong>${window.escapeHtml(clause.nom)}</strong><small>${window.escapeHtml(clause.texte)}</small></td>
+        <td>${clause.nature === 'anti-clause' ? 'Anti-clause' : 'Clause'}</td>
+        <td>${window.escapeHtml(clause.clientType || 'Commun')}</td>
+        <td class="clause-library-actions">
+          <button type="button" class="btn outline" data-clause-action="edit" data-clause-id="${window.escapeHtml(clause.id)}">Modifier</button>
+          <button type="button" class="btn outline" data-clause-action="delete" data-clause-id="${window.escapeHtml(clause.id)}">Supprimer</button>
+        </td>
+      </tr>`).join('');
+    document.getElementById('contract-clause-empty').hidden = visible.length > 0;
+  }
+
+  async saveContractClause() {
+    const status = document.getElementById('contract-clause-status');
+    const clause = {
+      id: this.editingClauseId || `clause-${window.crypto.randomUUID()}`,
+      nom: document.getElementById('contract-clause-name').value.trim(),
+      category: document.getElementById('contract-clause-category').value.trim(),
+      nature: document.getElementById('contract-clause-nature').value,
+      clientType: document.getElementById('contract-clause-audience').value,
+      texte: document.getElementById('contract-clause-text').value.trim()
+    };
+    status.textContent = 'Enregistrement de la clause…';
+    try {
+      const response = await this.apiFetch('/api/contract-clauses', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clauses: [clause] })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible d’enregistrer la clause.');
+      this.contractClauses = result.clauses;
+      this.resetContractClauseForm();
+      this.renderContractClauseLibrary();
+      status.textContent = 'Clause enregistrée et partagée dans la base active.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  editContractClause(id) {
+    const clause = this.contractClauses.find(item => item.id === id);
+    if (!clause) return;
+    this.editingClauseId = clause.id;
+    document.getElementById('contract-clause-name').value = clause.nom;
+    document.getElementById('contract-clause-category').value = clause.category;
+    document.getElementById('contract-clause-nature').value = clause.nature || 'clause';
+    document.getElementById('contract-clause-audience').value = clause.clientType || 'Commun';
+    document.getElementById('contract-clause-text').value = clause.texte;
+    document.getElementById('clause-editor-heading').textContent = 'Modifier la clause';
+    document.getElementById('contract-clause-save').textContent = 'Enregistrer les modifications';
+    document.getElementById('contract-clause-cancel').hidden = false;
+    document.getElementById('contract-clause-name').focus();
+  }
+
+  resetContractClauseForm() {
+    this.editingClauseId = '';
+    document.getElementById('contract-clause-form').reset();
+    document.getElementById('clause-editor-heading').textContent = 'Ajouter une clause';
+    document.getElementById('contract-clause-save').textContent = 'Ajouter à la bibliothèque';
+    document.getElementById('contract-clause-cancel').hidden = true;
+  }
+
+  async deleteContractClause(id) {
+    if (!confirm('Supprimer cette clause de la bibliothèque partagée ?')) return;
+    const status = document.getElementById('contract-clause-status');
+    status.textContent = 'Suppression de la clause…';
+    try {
+      const response = await this.apiFetch(`/api/contract-clauses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de supprimer la clause.');
+      this.contractClauses = result.clauses;
+      this.renderContractClauseLibrary();
+      status.textContent = 'Clause supprimée de la bibliothèque partagée.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  async importContractClauses() {
+    const input = document.getElementById('clause-library-import-file');
+    const file = input.files[0];
+    const status = document.getElementById('contract-clause-status');
+    if (!file) {
+      status.textContent = 'Choisissez un fichier JSON à importer.';
+      return;
+    }
+    try {
+      const parsed = JSON.parse(await file.text());
+      const source = Array.isArray(parsed) ? parsed : parsed?.clauses;
+      if (!Array.isArray(source) || !source.length) throw new Error('Le JSON doit contenir une liste de clauses.');
+      const existingIds = new Set(this.contractClauses.map(clause => clause.id));
+      const categoryFallback = document.getElementById('clause-import-category').value.trim() || 'Import';
+      const imported = source.map((item, index) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(`Clause ${index + 1} invalide.`);
+        const nom = String(item.nom ?? item.name ?? '').trim();
+        const texte = String(item.texte ?? item.text ?? '').trim();
+        if (!nom || !texte) throw new Error(`Le titre et le texte de la clause ${index + 1} sont obligatoires.`);
+        let id = String(item.id || '').trim().replace(/[^A-Za-z0-9._:-]/g, '-');
+        if (!id || existingIds.has(id)) id = `import-${window.crypto.randomUUID()}`;
+        existingIds.add(id);
+        const audience = item.clientType ?? item.audience;
+        const upperName = nom.toLocaleUpperCase('fr');
+        return {
+          id, nom, texte,
+          category: String(item.category ?? item.categorie ?? categoryFallback).trim() || categoryFallback,
+          nature: ['anti-clause', 'anti_clause', 'anti'].includes(String(item.nature ?? item.type ?? '').toLowerCase()) ? 'anti-clause' : 'clause',
+          clientType: ['Commun', 'B2B', 'B2C'].includes(audience)
+            ? audience
+            : upperName.includes('(B2B)') ? 'B2B' : upperName.includes('(B2C)') ? 'B2C' : 'Commun'
+        };
+      });
+      status.textContent = `Import de ${imported.length} clause(s)…`;
+      const response = await this.apiFetch('/api/contract-clauses', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clauses: imported })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible d’importer les clauses.');
+      this.contractClauses = result.clauses;
+      input.value = '';
+      this.renderContractClauseLibrary();
+      status.textContent = `${imported.length} clause(s) ajoutée(s) à la bibliothèque partagée.`;
+    } catch (error) {
+      status.textContent = `Import impossible : ${error.message}`;
+    }
   }
 
   documentPreferenceMarkup(type, label) {
@@ -214,7 +568,7 @@ class StorageSettingsModule {
       ['modern', 'Moderne pétrole'], ['minimal', 'Minimaliste']
     ];
     const modes = [
-      ['manual', 'Manuelle'], ['sequential', 'Séquentielle'], ['yearly', 'Année + séquence'],
+      ['manual', 'Manuelle'], ['sequential', 'Séquentielle'], ['yearly', 'Année civile + séquence'], ['fiscal', 'Exercice + séquence'],
       ['monthly', 'Année/mois + séquence'], ['daily', 'Date + séquence'], ['random', 'Aléatoire']
     ];
     return `
@@ -304,6 +658,11 @@ class StorageSettingsModule {
     switch (config.mode) {
       case 'manual': return 'Saisie au moment de la création';
       case 'sequential': return `${prefix}${sequence}`;
+      case 'fiscal': {
+        const startMonth = Number(document.getElementById('documents-fiscal-year')?.value || 1);
+        const fiscalYear = date.getMonth() + 1 >= startMonth ? date.getFullYear() : date.getFullYear() - 1;
+        return `${prefix}FY${fiscalYear}-${sequence}`;
+      }
       case 'monthly': return `${prefix}${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}-${sequence}`;
       case 'daily': return `${prefix}${date.toISOString().slice(0, 10).replace(/-/g, '')}-${sequence}`;
       case 'random': return `${prefix}${Math.random().toString(10).slice(2, 10)}`;
@@ -317,6 +676,7 @@ class StorageSettingsModule {
       const result = await window.crmBridge.getAppPreferences();
       this.preferences = result.preferences;
       this.settingsPath = result.settingsPath || '';
+      this.sharedStorageEngine = result.sharedStorageEngine || '';
       const { appearance, company, documents } = this.preferences;
       document.getElementById('app-theme').value = appearance.theme;
       document.getElementById('app-density').value = appearance.density;
@@ -332,6 +692,9 @@ class StorageSettingsModule {
       this.setLogoPreview(company.logoDataUrl || '');
       document.getElementById('documents-locale').value = documents.locale;
       document.getElementById('documents-currency').value = documents.currency;
+      document.getElementById('documents-jurisdiction').value = documents.jurisdiction || 'FR';
+      document.getElementById('documents-timezone').value = documents.timezone || 'Europe/Paris';
+      document.getElementById('documents-fiscal-year').value = documents.fiscalYearStartMonth || 1;
       document.getElementById('documents-tax-rate').value = documents.defaultTaxRate;
       document.getElementById('documents-quote-validity').value = documents.quoteValidityDays;
       document.getElementById('documents-payment-terms').value = documents.paymentTermsDays;
@@ -343,7 +706,7 @@ class StorageSettingsModule {
         document.getElementById(`number-mode-${type}`).value = numbering.mode || 'yearly';
       }
       this.updateDocumentStylePreview();
-      status.textContent = this.settingsPath ? `Fichier de préférences : ${this.settingsPath}` : 'Préférences enregistrées sur cet ordinateur.';
+      status.textContent = `${this.sharedStorageEngine ? `Profil et documents partagés via ${this.sharedStorageEngine}` : 'Base partagée indisponible'} · Apparence locale : ${this.settingsPath || 'dossier utilisateur'}`;
     } catch (error) {
       status.textContent = `Impossible de lire les préférences : ${error.message}`;
     }
@@ -371,6 +734,9 @@ class StorageSettingsModule {
       documents: {
         locale: document.getElementById('documents-locale').value,
         currency: document.getElementById('documents-currency').value,
+        jurisdiction: document.getElementById('documents-jurisdiction').value,
+        timezone: document.getElementById('documents-timezone').value.trim(),
+        fiscalYearStartMonth: Number(document.getElementById('documents-fiscal-year').value),
         defaultTaxRate: Number(document.getElementById('documents-tax-rate').value),
         quoteValidityDays: Number(document.getElementById('documents-quote-validity').value),
         paymentTermsDays: Number(document.getElementById('documents-payment-terms').value),
@@ -384,8 +750,9 @@ class StorageSettingsModule {
       if (!result.success) throw new Error(result.error || 'Impossible d’enregistrer les préférences.');
       this.preferences = result.preferences;
       this.settingsPath = result.settingsPath || this.settingsPath;
+      this.sharedStorageEngine = result.sharedStorageEngine || this.sharedStorageEngine;
       window.applyAppPreferences(result.preferences);
-      status.textContent = `Préférences enregistrées. Le plein écran au démarrage s’appliquera à la prochaine ouverture. Fichier : ${this.settingsPath}`;
+      status.textContent = `Profil et réglages documentaires enregistrés dans la base partagée${this.sharedStorageEngine ? ` (${this.sharedStorageEngine})` : ''}. L’apparence reste locale. Le plein écran au démarrage s’appliquera à la prochaine ouverture.`;
     } catch (error) {
       status.textContent = error.message;
     }
@@ -475,6 +842,9 @@ class StorageSettingsModule {
       this.profile = { ...profile, passwordConfigured: Boolean(profile.password) || Boolean(this.profile?.passwordConfigured) };
       document.getElementById('storage-password').value = '';
       status.textContent = `Stockage enregistré : ${result.engine}.`;
+      if (result.preferences) window.applyAppPreferences(result.preferences);
+      await this.loadApplicationPreferences();
+      await this.loadContractClauseLibrary();
       await this.load();
     } catch (error) {
       status.textContent = `Impossible d’enregistrer le stockage : ${error.message}`;
@@ -498,6 +868,9 @@ class StorageSettingsModule {
       status.textContent = `Transfert vérifié vers ${result.engine} : ${count} enregistrement(s). La source est conservée.`;
       this.profile = { ...profile, passwordConfigured: Boolean(profile.password) || Boolean(this.profile?.passwordConfigured) };
       document.getElementById('storage-password').value = '';
+      if (result.preferences) window.applyAppPreferences(result.preferences);
+      await this.loadApplicationPreferences();
+      await this.loadContractClauseLibrary();
       await this.load();
     } catch (error) {
       status.textContent = `Le transfert a échoué : ${error.message}`;
@@ -679,7 +1052,7 @@ class StorageSettingsModule {
   async saveDocumentNumbering() {
     const status = document.getElementById('numbering-status');
     const prefixes = {};
-    for (const type of ['quote', 'invoice', 'contract', 'specification']) {
+    for (const type of ['quote', 'invoice', 'contract', 'specification', 'credit_note']) {
       prefixes[type] = document.getElementById(`draft-number-prefix-${type}`).value.trim();
     }
     status.textContent = 'Enregistrement de la numérotation…';

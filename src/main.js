@@ -15,7 +15,7 @@ const DEFAULT_APP_PREFERENCES = Object.freeze({
     address: '', email: '', phone: '', logoDataUrl: ''
   }),
   documents: Object.freeze({
-    locale: 'fr-FR', currency: 'EUR', defaultTaxRate: 0,
+    locale: 'fr-FR', currency: 'EUR', jurisdiction: 'FR', timezone: 'Europe/Paris', fiscalYearStartMonth: 1, defaultTaxRate: 0,
     quoteValidityDays: 30, paymentTermsDays: 30,
     styles: Object.freeze({ quote: 'professional', invoice: 'professional', contract: 'professional' }),
     numbering: Object.freeze({
@@ -59,16 +59,20 @@ function normalizeApplicationPreferences(input = {}) {
   const density = appearance.density || DEFAULT_APP_PREFERENCES.appearance.density;
   const locale = documents.locale || DEFAULT_APP_PREFERENCES.documents.locale;
   const currency = documents.currency || DEFAULT_APP_PREFERENCES.documents.currency;
+  const jurisdiction = documents.jurisdiction || DEFAULT_APP_PREFERENCES.documents.jurisdiction;
+  const timezone = text(documents.timezone ?? DEFAULT_APP_PREFERENCES.documents.timezone, 80, 'Fuseau horaire');
   if (!['light', 'dark'].includes(theme)) throw new Error('Thème invalide.');
   if (!['compact', 'comfortable'].includes(density)) throw new Error('Densité d’affichage invalide.');
   if (!['fr-FR', 'en-GB', 'de-DE', 'es-ES', 'nl-NL'].includes(locale)) throw new Error('Langue invalide.');
   if (!['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD'].includes(currency)) throw new Error('Devise invalide.');
+  if (!['FR', 'BE', 'DE', 'ES', 'NL', 'LU', 'IE', 'IT', 'PT', 'AT'].includes(jurisdiction)) throw new Error('Juridiction invalide.');
+  try { new Intl.DateTimeFormat('fr-FR', { timeZone: timezone }); } catch { throw new Error('Fuseau horaire invalide.'); }
   const allowedStyles = ['professional', 'classic', 'modern', 'minimal'];
   const normalizedNumbering = {};
   for (const type of ['quote', 'invoice', 'contract']) {
     const source = numbering[type] || {};
     const mode = source.mode || 'yearly';
-    if (!['manual', 'sequential', 'yearly', 'monthly', 'daily', 'random'].includes(mode)) throw new Error('Mode de numérotation invalide.');
+    if (!['manual', 'sequential', 'yearly', 'fiscal', 'monthly', 'daily', 'random'].includes(mode)) throw new Error('Mode de numérotation invalide.');
     const prefixEnabled = source.prefixEnabled !== false;
     const prefix = text(source.prefix ?? DEFAULT_APP_PREFERENCES.documents.numbering[type].prefix, 16, `Préfixe ${type}`).replace(/[^A-Za-z0-9._/-]/g, '').toUpperCase();
     if (prefixEnabled && !prefix) throw new Error(`Saisissez un préfixe pour ${type} ou désactivez l’option.`);
@@ -109,6 +113,9 @@ function normalizeApplicationPreferences(input = {}) {
     documents: {
       locale,
       currency,
+      jurisdiction,
+      timezone,
+      fiscalYearStartMonth: integer(documents.fiscalYearStartMonth, 1, 1, 12, 'Mois de début d’exercice'),
       defaultTaxRate: Math.round(taxRate * 100) / 100,
       quoteValidityDays: integer(documents.quoteValidityDays, 30, 1, 365, 'Durée de validité du devis'),
       paymentTermsDays: integer(documents.paymentTermsDays, 30, 0, 365, 'Délai de paiement'),
@@ -123,7 +130,7 @@ async function writeApplicationPreferences(preferences) {
   await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
   const temporaryPath = `${filePath}.${process.pid}.tmp`;
   try {
-    await fs.promises.writeFile(temporaryPath, JSON.stringify(preferences, null, 2), { encoding: 'utf8', mode: 0o600 });
+    await fs.promises.writeFile(temporaryPath, JSON.stringify({ appearance: preferences.appearance }, null, 2), { encoding: 'utf8', mode: 0o600 });
     await fs.promises.rename(temporaryPath, filePath);
   } catch (error) {
     await fs.promises.rm(temporaryPath, { force: true });
@@ -368,6 +375,16 @@ app.whenReady().then(async () => {
     };
     activeStorageProfile = profile;
     serverConfig = await server.start({ profile, dataDirectory });
+    try {
+      const shared = await server.initializeSharedApplicationPreferences({
+        company: applicationPreferences.company,
+        documents: applicationPreferences.documents
+      });
+      applicationPreferences = normalizeApplicationPreferences({ ...applicationPreferences, ...shared });
+      await server.getContractClauses();
+    } catch (error) {
+      console.warn('[PREFERENCES] Le profil partagé n’a pas pu être initialisé:', error.message);
+    }
   } catch (e) {
     console.warn('[SERVER] Impossible de démarrer le serveur interne:', e.message);
   }
@@ -398,11 +415,23 @@ ipcMain.handle('get-server-config', (event) => {
   return serverConfig;
 });
 
-ipcMain.handle('get-app-preferences', event => {
+ipcMain.handle('get-app-preferences', async event => {
   assertMainWindowSender(event);
+  let preferences = applicationPreferences || normalizeApplicationPreferences(DEFAULT_APP_PREFERENCES);
+  try {
+    const shared = await server.getSharedApplicationPreferences();
+    if (shared) {
+      preferences = normalizeApplicationPreferences({ ...preferences, ...shared });
+      applicationPreferences = preferences;
+    }
+  } catch (_) {
+    // Les préférences locales restent disponibles si la base partagée est indisponible.
+  }
+  const storageStatus = await server.getStorageStatus();
   return {
-    preferences: applicationPreferences || normalizeApplicationPreferences(DEFAULT_APP_PREFERENCES),
-    settingsPath: path.join(app.getPath('userData'), 'app-preferences.json')
+    preferences,
+    settingsPath: path.join(app.getPath('userData'), 'app-preferences.json'),
+    sharedStorageEngine: storageStatus.configured ? storageStatus.engine : null
   };
 });
 
@@ -410,12 +439,15 @@ ipcMain.handle('save-app-preferences', async (event, preferences) => {
   assertMainWindowSender(event);
   try {
     const normalized = normalizeApplicationPreferences(preferences);
+    await server.saveSharedApplicationPreferences({ company: normalized.company, documents: normalized.documents });
     await writeApplicationPreferences(normalized);
     applicationPreferences = normalized;
+    const storageStatus = await server.getStorageStatus();
     return {
       success: true,
       preferences: normalized,
-      settingsPath: path.join(app.getPath('userData'), 'app-preferences.json')
+      settingsPath: path.join(app.getPath('userData'), 'app-preferences.json'),
+      sharedStorageEngine: storageStatus.configured ? storageStatus.engine : null
     };
   } catch (error) {
     return { success: false, error: error.message || 'Impossible d’enregistrer les préférences.' };
@@ -467,7 +499,12 @@ ipcMain.handle('configure-storage', async (event, payload) => {
       throw error;
     }
     activeStorageProfile = candidate;
-    return { success: true, engine: candidate.engine || 'json' };
+    const shared = await server.initializeSharedApplicationPreferences({
+      company: applicationPreferences.company,
+      documents: applicationPreferences.documents
+    });
+    applicationPreferences = normalizeApplicationPreferences({ ...applicationPreferences, ...shared });
+    return { success: true, engine: candidate.engine || 'json', preferences: applicationPreferences };
   } catch (error) {
     return { success: false, error: server.safeStorageError(error) };
   }
@@ -492,7 +529,12 @@ ipcMain.handle('transfer-storage', async (event, payload) => {
     try {
       const collections = await server.transferStorage(candidate, app.getPath('userData'));
       activeStorageProfile = candidate;
-      return { success: true, engine: candidate.engine || 'json', collections };
+      const shared = await server.initializeSharedApplicationPreferences({
+        company: applicationPreferences.company,
+        documents: applicationPreferences.documents
+      });
+      applicationPreferences = normalizeApplicationPreferences({ ...applicationPreferences, ...shared });
+      return { success: true, engine: candidate.engine || 'json', collections, preferences: applicationPreferences };
     } catch (error) {
       if (previousProfile) await saveStorageProfile(previousProfile);
       throw error;
