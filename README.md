@@ -28,7 +28,7 @@
 
 ## Téléchargement
 
-Le build portable Windows est généré sous le nom `Viarizon-One-Portable.exe` dans le dossier `portable/`. Pour le créer localement, suivez les instructions de compilation ci-dessous. GitHub Actions exécute également les tests et la génération du paquet Windows à chaque push et pull request.
+Le build portable Windows est généré sous le nom `Viarizon One.exe` dans le dossier `portable/`. Pour le créer localement, suivez les instructions de compilation ci-dessous. GitHub Actions exécute également les tests et la génération du paquet Windows à chaque push et pull request.
 
 ## Prérequis
 
@@ -54,7 +54,7 @@ Par défaut, l’application démarre avec un profil JSON local. Le moteur de st
 npm run build
 ```
 
-L’exécutable portable est créé dans `portable/Viarizon-One-Portable.exe`. L’icône Windows et l’identité visuelle du produit sont configurées dans `package.json` et `src/assets/`.
+L’exécutable portable est créé dans `portable/Viarizon One.exe`. L’icône Windows et l’identité visuelle du produit sont configurées dans `package.json` et `src/assets/`.
 
 ### Exécuter les vérifications automatisées
 
