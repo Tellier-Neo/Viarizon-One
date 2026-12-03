@@ -2,6 +2,10 @@
 
 ![Viarizon One](src/assets/Viarizon%20One-Photoroom.png)
 
+[![Windows CI](https://github.com/Tellier-Neo/Viarizon-Suite-ITN/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tellier-Neo/Viarizon-Suite-ITN/actions/workflows/ci.yml)
+![Plateforme](https://img.shields.io/badge/plateforme-Windows%20x64-0078D4.svg)
+![Licence](https://img.shields.io/badge/licence-personnalis%C3%A9e%20%7C%20sans%20revente-orange.svg)
+
 **Viarizon One** est un CRM de bureau pour Windows qui regroupe la gestion des clients, prospects, projets, documents commerciaux et relances. L’application est développée avec Electron, JavaScript et Express, et propose plusieurs moteurs de stockage.
 
 | | |
@@ -31,12 +35,14 @@ Le build portable Windows est généré sous le nom `Viarizon-One-Portable.exe` 
 - Windows 10 ou version ultérieure (x64)
 - Node.js et npm pour le développement ou la compilation locale
 
+Le projet utilise Node.js 22 dans sa CI.
+
 ## Installation et démarrage
 
 ```bash
 git clone https://github.com/Tellier-Neo/Viarizon-Suite-ITN.git
 cd Viarizon-Suite-ITN
-npm install
+npm ci
 npm start
 ```
 
@@ -119,4 +125,6 @@ Les modifications doivent préserver le contrat des adaptateurs de stockage et a
 
 ## Licence
 
-Aucune licence open source n’a été choisie pour le moment. En l’absence de licence ajoutée au dépôt, tous les droits restent réservés au titulaire des droits d’auteur.
+Viarizon One est distribué sous la licence personnalisée décrite dans [LICENSE](LICENSE). Elle autorise l’utilisation, la modification et la redistribution gratuites avec attribution de l’auteur original, mais interdit la revente, les versions payantes et l’accès payant, y compris pour les versions modifiées. Les versions modifiées redistribuées doivent inclure leur code source et conserver les mêmes conditions.
+
+Cette licence n’est pas une licence open source approuvée par l’OSI, car elle restreint la vente et certains usages payants. Le projet est donc publiquement consultable et modifiable selon ces conditions, mais ne doit pas être présenté comme un logiciel open source au sens strict. Les dépendances tierces restent soumises à leurs propres licences.

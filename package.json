@@ -8,8 +8,8 @@
     "build": "electron-builder",
     "test": "node --test"
   },
-  "author": "",
-  "license": "ISC",
+  "author": "Tellier-Neo",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "better-sqlite3": "^13.2.0",
     "express": "^5.1.0",
