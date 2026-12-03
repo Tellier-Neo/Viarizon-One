@@ -34,6 +34,7 @@ class ContratModule {
         nom: "",
         description: "",
       },
+      dispositionsParticulieres: "",
       dateSignaturePrestataire: "",
       dateSignatureClient: "",
     };
@@ -52,45 +53,37 @@ class ContratModule {
     contentArea.innerHTML = `
       <style id="contrat-inline-style">
         .contrat-container { max-width:1600px; margin:0 auto; padding:0; background:transparent; border:0; border-radius:0; font-family:inherit; box-shadow:none; }
-        .contrat-header { display:flex; justify-content:space-between; gap:18px; align-items:center; }
+        .contrat-header { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; }
         .contrat-heading { min-width:0; }
-        .contrat-header h1 { margin:0 0 8px; color:var(--text); font-size:21px; font-weight:650; }
-        .contrat-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
-        .contrat-header-actions { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
-        .btn-admin { background:#164a2f; color:#fff; border:none; padding:10px 20px; font-size:14px; font-weight:600; letter-spacing:.3px; border-radius:6px; cursor:pointer; transition:.25s background, .25s box-shadow, .25s transform; }
-        .btn-admin:hover { background:#0f3823; box-shadow:0 2px 6px rgba(0,0,0,0.15); }
-        .btn-admin.preview { background:#1c7047; }
-        .btn-admin.preview:hover { background:#165a38; }
-        .btn-admin.export { background:#e8cd55; color:#3a330a; }
-        .btn-admin.export:hover { background:#d4b63c; }
-        .contrat-sections-group { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); overflow:hidden; margin-bottom:12px; }
+        .contrat-header h1 { margin:0 0 12px; color:var(--text); font-size:24px; font-weight:650; }
+        .btn-admin { border:1px solid var(--action-bg); border-radius:var(--radius-sm); background:var(--action-bg); color:var(--action-text); padding:9px 15px; font:inherit; font-weight:600; cursor:pointer; }
+        .contrat-sections-group { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); overflow:hidden; margin-bottom:16px; }
         .section-group-header { display:flex; align-items:center; gap:10px; padding:11px 15px; position:relative; background:var(--surface-soft); border-bottom:1px solid var(--border); }
-        .section-group-header h2 { margin:0; color:var(--text); font-size:14px; font-weight:650; letter-spacing:0; }
+        .section-group-header h2 { margin:0; color:var(--text); font-size:16px; font-weight:650; letter-spacing:0; }
         .section-badge { font-size:10px; font-weight:650; letter-spacing:.04em; padding:4px 8px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text-muted); text-transform:uppercase; }
         .optional-badge { display:inline-flex; align-items:center; margin-left:auto; padding:4px 9px; border:1px solid var(--outline-teal); border-radius:999px; background:var(--surface); color:var(--outline-teal); font-size:10px; font-weight:700; letter-spacing:.04em; line-height:1.2; white-space:nowrap; }
-        .admin-section { background:var(--surface); border-left:3px solid var(--outline-blue); }
+        .admin-section { background:var(--surface); border-left:3px solid var(--border); }
         .admin-header h2 { color:var(--text); }
-        .admin-badge { border-color:var(--outline-blue); background:var(--accent-soft); color:var(--accent); }
-        .legal-section { background:var(--surface); border-left:3px solid var(--outline-violet); }
+        .admin-badge { border-color:var(--border); background:var(--surface-muted); color:var(--text-muted); }
+        .legal-section { background:var(--surface); border-left:3px solid var(--border); }
         .legal-header h2 { color:var(--text); }
-        .legal-badge { border-color:var(--outline-violet); background:var(--surface); color:var(--outline-violet); }
-        .form-section { padding:14px 15px 16px; }
-        .form-row { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; }
-        .form-field { flex:1 1 240px; display:flex; flex-direction:column; gap:6px; }
+        .legal-badge { border-color:var(--border); background:var(--surface); color:var(--text-muted); }
+        .form-section { padding:18px 20px 20px; }
+        .form-row { display:flex; flex-wrap:wrap; gap:16px; margin-bottom:16px; }
+        .form-field { flex:1 1 240px; display:flex; flex-direction:column; gap:8px; }
         .form-field.full { flex:1 1 100%; }
-        .form-field label { font-size:0.7rem; letter-spacing:.6px; text-transform:uppercase; font-weight:600; color:#4c5d52; }
-        .form-field input, .form-field select, .form-field textarea { padding:12px 16px; border:2px solid #c0d2c7; border-radius:8px; font-size:14px; background:#fff; transition:.18s border, .18s box-shadow; }
-        .form-field input[readonly] { background:#eef3f0; color:#4a5650; }
-        .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline:none; border-color:#1c7047; box-shadow:0 0 0 3px rgba(28,112,71,0.25); }
+        .form-field label { font-size:12px; font-weight:600; color:var(--text-muted); }
+        .form-field input, .form-field select, .form-field textarea { padding:9px 11px; border:1px solid var(--border); border-radius:var(--radius-sm); font:inherit; background:var(--surface); color:var(--text); }
+        .form-field input[readonly] { background:var(--surface-muted); color:var(--text-muted); }
+        .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline:2px solid var(--accent-soft); border-color:var(--accent); }
         .form-field textarea { min-height:80px; resize:vertical; }
         .clauses-table { width:100%; border-collapse:collapse; margin-top:16px; }
-        .clauses-table th, .clauses-table td { padding:12px; border:1px solid #c0d2c7; text-align:left; }
-        .clauses-table th { background:#eef5f0; font-weight:600; color:#2e493a; }
+        .clauses-table th, .clauses-table td { padding:12px 14px; border:1px solid var(--border); color:var(--text); text-align:left; vertical-align:top; }
+        .clauses-table th { background:var(--surface-soft); font-weight:600; color:var(--text-muted); }
         .clauses-table td:nth-child(2) { white-space:pre-line; max-width:400px; }
-        .clauses-table .type-badge { padding:4px 8px; border-radius:12px; font-size:11px; font-weight:600; }
-        .clauses-table .type-b2b { background:#e3f5eb; color:#1c7047; }
-        .clauses-table .type-b2c { background:#fef3e2; color:#d97706; }
-        .clauses-table .type-commun { background:#f3f4f6; color:#6b7280; }
+        .clauses-table .type-badge { padding:4px 8px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-muted); font-size:11px; font-weight:600; }
+        .clauses-table .type-b2b { background:var(--accent-soft); color:var(--accent); }
+        .clauses-table .type-b2c, .clauses-table .type-commun { background:var(--surface-muted); color:var(--text-muted); }
       </style>
       <div class="contrat-container">
         <div class="contrat-header devis-header">
@@ -101,15 +94,8 @@ class ContratModule {
               <span><strong>Date :</strong> ${window.escapeHtml(this.contratData.date)}</span>
             </div>
           </div>
-          <div class="contrat-header-actions">
-            ${window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual' ? `<label class="manual-number-field" for="contrat-numero-manuel">Numéro du contrat<input id="contrat-numero-manuel" maxlength="64" value="${window.escapeHtml(this.contratData.numero)}" placeholder="Saisir le numéro"></label>` : ''}
-            <div class="contrat-actions">
-              <button id="contrat-save-draft" class="btn-admin">Enregistrer brouillon CRM</button>
-              <button id="contrat-preview" class="btn-admin preview">Aperçu</button>
-              <button id="contrat-export" class="btn-admin export">Exporter en PDF</button>
-            </div>
-          </div>
         </div>
+        ${window.crmAppPreferences?.documents?.numbering?.contract?.mode === 'manual' ? `<label class="manual-number-field" for="contrat-numero-manuel">Numéro du contrat<input id="contrat-numero-manuel" maxlength="64" value="${window.escapeHtml(this.contratData.numero)}" placeholder="Saisir le numéro"></label>` : ''}
         ${window.crmDocumentAssociation.pickerMarkup()}
         <!-- Section Entreprise Initiatrice -->
         <div class="contrat-sections-group admin-section">
@@ -279,8 +265,23 @@ class ContratModule {
                 </table>
               </div>
             </div>
+            <div class="form-row">
+              <div class="form-field full contract-terms-field">
+                <label for="dispositions-particulieres">Dispositions complémentaires</label>
+                <textarea id="dispositions-particulieres" placeholder="Saisir les conditions particulières propres à ce contrat">${window.escapeHtml(this.contratData.dispositionsParticulieres)}</textarea>
+                <p class="contract-terms-help">Ce texte sera inséré après les clauses sélectionnées et avant les signatures.</p>
+              </div>
+            </div>
           </div>
         </div>
+        <section class="form-section document-actions-section" aria-labelledby="contract-actions-title">
+          <h3 id="contract-actions-title">Actions du document</h3>
+          <div class="document-actions" role="group" aria-label="Actions sur le contrat">
+            <button id="contrat-save-draft" class="btn-secondary">Enregistrer le brouillon CRM</button>
+            <button id="contrat-preview" class="btn-secondary">Aperçu</button>
+            <button id="contrat-export" class="btn-primary">Générer le PDF</button>
+          </div>
+        </section>
       </div>
     `;
     this.renderClientFields();
@@ -450,6 +451,7 @@ class ContratModule {
 
   async saveCrmDraft() {
     try {
+      this.collectFormData();
       const title = `Contrat${this.contratData.client?.nom ? ` · ${this.contratData.client.nom}` : ''}`;
       const result = await window.crmDocumentAssociation.saveDraft('contract', title, this.contratData);
       alert(`Brouillon enregistré dans le CRM (ID ${result.id}).`);
@@ -479,6 +481,12 @@ class ContratModule {
           this.updateContratData(fieldId, e.target.value)
         );
     });
+    const contractTerms = document.getElementById("dispositions-particulieres");
+    if (contractTerms) {
+      contractTerms.addEventListener("input", (event) => {
+        this.contratData.dispositionsParticulieres = event.target.value;
+      });
+    }
   }
 
   updateContratData(fieldId, value) {
@@ -513,6 +521,7 @@ class ContratModule {
     this.contratData.references.cahierCharges = get("ref-cdc");
     this.contratData.projet.nom = get("projet-nom");
     this.contratData.projet.description = get("projet-description");
+    this.contratData.dispositionsParticulieres = get("dispositions-particulieres");
     this.contratData.client.nom = get("client-nom");
     this.contratData.client.statut = get("client-statut");
     this.contratData.client.representant = get("client-representant");
@@ -541,6 +550,7 @@ class ContratModule {
   generateContratHTML(formData, clauses) {
     const contractNumber = formData.numero || "CTR-XXXXXXX";
     const escape = window.escapeHtml;
+    const dispositionsParticulieres = String(formData.dispositionsParticulieres || "").trim();
     // Format professionnel : structure par articles, pas de tableau, style sobre
     // On regroupe les clauses en articles
     let articlesHtml = "";
@@ -552,6 +562,9 @@ class ContratModule {
         </div>
       `;
     });
+    const dispositionsHtml = dispositionsParticulieres
+      ? `<section class="contract-legal-terms"><h2>Dispositions complémentaires</h2><p>${escape(dispositionsParticulieres).replace(/\r?\n/g, "<br>")}</p></section>`
+      : "";
 
     return `
     <!DOCTYPE html>
@@ -575,7 +588,9 @@ class ContratModule {
         .article-block { margin-bottom: 22px; }
         .article-title { font-size: 1.08em; font-weight: 700; color: #1c7047; margin-bottom: 6px; }
         .article-content { font-size: 1em; color: #222; background: #f8f9fa; border-radius: 6px; padding: 12px 16px; }
-        .mentions-legales { font-size: 0.98em; color: #555; background: #f8f9fa; border-radius: 8px; padding: 18px 22px; margin-bottom: 38px; }
+        .contract-legal-terms { margin: 0 0 32px; padding: 18px 22px; border-left: 3px solid #6b7280; border-radius: 8px; background: #f8f9fa; color: #374151; }
+        .contract-legal-terms h2 { margin: 0 0 10px; color: #164a2f; font-size: 1.1em; }
+        .contract-legal-terms p { margin: 0; line-height: 1.6; }
         .signatures { display: flex; justify-content: space-between; gap: 38px; margin-top: 38px; }
         .signature-block { flex: 1; text-align: center; background: #f3f6f9; border-radius: 8px; padding: 18px 22px; }
         .signature-title { font-weight: 700; color: #164a2f; margin-bottom: 8px; }
@@ -665,12 +680,7 @@ class ContratModule {
         <div class="contrat-articles">
           ${articlesHtml}
         </div>
-        <div class="mentions-legales">
-          <strong>Mentions légales :</strong><br>
-          En signant le présent contrat, le client reconnaît avoir pris connaissance de l'ensemble des articles et s'engage à les respecter.<br>
-          La signature, qu'elle soit apposée au format papier ou numérique, accompagnée de la mention "LU ET APPROUVÉ", a la même valeur légale.<br>
-          Le client ne pourra pas invoquer la méconnaissance d'un article pour se soustraire à ses obligations.<br>
-        </div>
+        ${dispositionsHtml}
         <div class="signatures">
           <div class="signature-block">
             <div class="signature-title">Signature du prestataire</div>

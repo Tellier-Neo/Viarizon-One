@@ -156,3 +156,35 @@ test('document generators escape user-provided HTML values', () => {
     assert.ok(!html.includes(unsafeValue));
   }
 });
+
+test('contract-specific provisions are escaped and appear before signatures', () => {
+  const context = loadDocumentModules();
+  const contract = vm.runInContext('Object.create(ContratModule.prototype)', context);
+  const contractHtml = contract.generateContratHTML({
+    numero: 'CTR-2',
+    date: '01/01/2025',
+    titre: 'Prestation',
+    client: { nom: 'Client' },
+    entreprise: { nom: 'Prestataire' },
+    dispositionsParticulieres: `Modalités convenues\n${unsafeValue}`
+  }, []);
+
+  const provisionsIndex = contractHtml.indexOf('<section class="contract-legal-terms">');
+  const signaturesIndex = contractHtml.indexOf('<div class="signatures">');
+
+  assert.notEqual(provisionsIndex, -1);
+  assert.ok(provisionsIndex < signaturesIndex);
+  assert.ok(contractHtml.includes(`Modalités convenues<br>${escapedValue}`));
+  assert.equal(contractHtml.includes(unsafeValue), false);
+  assert.equal(contractHtml.includes('En signant le présent contrat'), false);
+
+  const contractWithoutProvisions = contract.generateContratHTML({
+    numero: 'CTR-3',
+    date: '01/01/2025',
+    titre: 'Prestation',
+    client: { nom: 'Client' },
+    entreprise: { nom: 'Prestataire' },
+    dispositionsParticulieres: '  '
+  }, []);
+  assert.equal(contractWithoutProvisions.includes('<section class="contract-legal-terms">'), false);
+});

@@ -75,8 +75,8 @@ class FactureManager {
                         ${this.factureData.dateEcheance ? `<span><strong>Échéance:</strong> ${window.escapeHtml(new Date(`${this.factureData.dateEcheance}T00:00:00`).toLocaleDateString(window.crmPreferences.locale()))}</span>` : ''}
                         <span><strong>Type:</strong> ${window.escapeHtml(this.getTypeLabel())}</span>
                     </div>
-                    ${window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual' ? `<label class="manual-number-field" for="facture-numero-manuel">Numéro de facture<input type="text" id="facture-numero-manuel" maxlength="64" value="${window.escapeHtml(this.factureData.numero)}" placeholder="Saisir le numéro"></label>` : ''}
                 </div>
+                ${window.crmAppPreferences?.documents?.numbering?.invoice?.mode === 'manual' ? `<label class="manual-number-field" for="facture-numero-manuel">Numéro de facture<input type="text" id="facture-numero-manuel" maxlength="64" value="${window.escapeHtml(this.factureData.numero)}" placeholder="Saisir le numéro"></label>` : ''}
 
                 <div class="devis-form">
                     <!-- Type de facture -->
@@ -187,8 +187,10 @@ class FactureManager {
                     <!-- Prestations -->
                     <div class="form-section">
                         <h3>Prestations</h3>
-                        <label for="invoice-catalog-select">Ajouter depuis le catalogue partagé</label>
-                        <select id="invoice-catalog-select"><option value="">Chargement du catalogue…</option></select>
+                        <div class="catalog-picker">
+                            <label for="invoice-catalog-select">Ajouter depuis le catalogue partagé</label>
+                            <select id="invoice-catalog-select"><option value="">Chargement du catalogue…</option></select>
+                        </div>
                         <div class="add-prestation">
                             <input type="text" id="prestation-nom" placeholder="Nom de la prestation">
                             <select id="prestation-type">
@@ -209,14 +211,15 @@ class FactureManager {
 
                     ${window.crmDocumentAssociation.pickerMarkup()}
 
-                    <!-- Boutons d'action -->
-                    <div class="devis-actions">
-                        <button id="save-invoice-draft" class="btn-secondary">Enregistrer le brouillon CRM</button>
-                        <button id="generate-pdf-btn" class="generate-btn">Générer PDF</button>
-                        <button id="preview-btn" class="preview-btn">Aperçu</button>
-                        <button id="reset-btn" class="reset-btn">Réinitialiser</button>
-                    </div>
-
+                    <section class="form-section document-actions-section" aria-labelledby="invoice-actions-title">
+                        <h3 id="invoice-actions-title">Actions du document</h3>
+                        <div class="document-actions" role="group" aria-label="Actions sur la facture">
+                            <button id="save-invoice-draft" class="btn-secondary">Enregistrer le brouillon CRM</button>
+                            <button id="preview-btn" class="btn-secondary">Aperçu</button>
+                            <button id="generate-pdf-btn" class="btn-primary">Générer le PDF</button>
+                            <button id="reset-btn" class="reset-btn">Réinitialiser</button>
+                        </div>
+                    </section>
 
                 </div>
             </div>

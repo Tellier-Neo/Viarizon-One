@@ -108,8 +108,10 @@ class DevisManager {
                     <!-- Prestations -->
                     <div class="form-section">
                         <h3>Prestations</h3>
-                        <label for="quote-catalog-select">Ajouter depuis le catalogue partagé</label>
-                        <select id="quote-catalog-select"><option value="">Chargement du catalogue…</option></select>
+                        <div class="catalog-picker">
+                            <label for="quote-catalog-select">Ajouter depuis le catalogue partagé</label>
+                            <select id="quote-catalog-select"><option value="">Chargement du catalogue…</option></select>
+                        </div>
                         <div class="prestation-form">
                             <input type="text" id="prestation-nom" placeholder="Nom de la prestation">
                             <textarea id="prestation-desc" placeholder="Description détaillée"></textarea>
@@ -136,14 +138,14 @@ class DevisManager {
 
                     ${window.crmDocumentAssociation.pickerMarkup()}
 
-                    <!-- Actions -->
-                    <div class="form-section">
-                        <div class="action-buttons">
+                    <section class="form-section document-actions-section" aria-labelledby="quote-actions-title">
+                        <h3 id="quote-actions-title">Actions du document</h3>
+                        <div class="document-actions" role="group" aria-label="Actions sur le devis">
                             <button id="save-devis-draft" class="btn-secondary">Enregistrer le brouillon CRM</button>
-                            <button id="preview-devis" class="btn-primary">Prévisualiser</button>
-                            <button id="save-devis" class="btn-success">Sauvegarder PDF</button>
+                            <button id="preview-devis" class="btn-secondary">Aperçu</button>
+                            <button id="save-devis" class="btn-primary">Générer le PDF</button>
                         </div>
-                    </div>
+                    </section>
                 </div>
             </div>
         `;

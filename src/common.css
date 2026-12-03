@@ -1,22 +1,44 @@
-/* ============================================
-   STYLES COMMUNS - UTILISÉ PAR TOUTES LES PAGES
-   ============================================ */
-
-/* Reset et base */
-* {
+*,
+*::before,
+*::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+html,
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    min-height: 100vh;
-    overflow: hidden;
+    width: 100%;
+    min-height: 100%;
 }
 
-/* Bouton plein écran */
+body {
+    margin: 0;
+    background: var(--app-bg, #edf2ef);
+    color: var(--text, #1d2c29);
+    font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+a,
+summary {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent, #176456);
+    outline-offset: 3px;
+}
+
 .fullscreen-container {
     position: absolute;
     top: 20px;
@@ -25,83 +47,88 @@ body {
 }
 
 .fullscreen-btn {
-    background: rgba(0, 0, 0, 0.8);
-    border: 2px solid #ffffff;
-    border-radius: 8px;
-    padding: 8px 12px;
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: bold;
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 1px solid var(--border, #d5dfda);
+    border-radius: var(--radius-sm, 5px);
+    background: var(--surface, #fbfcfa);
+    color: var(--text, #1d2c29);
     cursor: pointer;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .fullscreen-btn:hover {
-    background: rgba(255, 255, 255, 0.9);
-    color: #333333;
-    border-color: #333333;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    border-color: var(--accent, #176456);
+    background: var(--surface-soft, #f3f6f3);
 }
 
-/* Footer légal */
 .legal-footer {
     position: fixed;
+    right: 0;
     bottom: 0;
     left: 0;
-    right: 0;
-    background: rgba(0,0,0,0.8);
-    color: #ffffff;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border, #d5dfda);
+    background: var(--surface, #fbfcfa);
+    color: var(--text-muted, #5e706a);
     text-align: center;
-    padding: 15px 20px;
-    font-size: 0.8rem;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    font-size: 0.8125rem;
 }
 
 .legal-footer p {
     margin: 0;
-    line-height: 1.4;
+    line-height: 1.5;
 }
 
 .legal-text {
-    opacity: 0.8;
-    font-size: 0.75rem !important;
+    font-size: 0.75rem;
 }
 
 .crm-document-association {
     margin: 16px 0;
-    padding: 14px 16px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #f8fafc;
+    padding: 18px;
+    border: 1px solid var(--border, #d5dfda);
+    border-radius: var(--radius, 9px);
+    background: var(--surface-soft, #f3f6f3);
 }
 
 .crm-document-association h3 {
-    margin: 0 0 8px;
+    margin: 0 0 12px;
 }
 
 .crm-document-association label {
     display: block;
-    margin-bottom: 6px;
+    margin: 0 0 7px;
+    line-height: 1.4;
     font-weight: 600;
 }
 
 .crm-document-association select {
-    box-sizing: border-box;
+    display: block;
     width: 100%;
-    min-height: 40px;
-    padding: 8px 10px;
-    border: 1px solid #aeb8c4;
-    border-radius: 5px;
-    font: inherit;
+    min-height: 42px;
+    margin: 0 0 14px;
+    padding: 9px 11px;
+    border: 1px solid var(--border, #d5dfda);
+    border-radius: var(--radius-sm, 5px);
+    background: var(--surface, #fbfcfa);
+    color: var(--text, #1d2c29);
+    box-sizing: border-box;
 }
 
 .crm-document-association p {
-    margin: 8px 0 0;
-    color: #52606d;
-    font-size: 0.9rem;
+    margin: 0;
+    color: var(--text-muted, #5e706a);
+    font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
 }
